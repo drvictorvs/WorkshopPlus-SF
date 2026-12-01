@@ -1,5 +1,6 @@
 #include "AddressCheck.h"
 #include "Scanner.h"
+#include "Selection.h"
 #include "Settings.h"
 
 namespace
@@ -17,7 +18,7 @@ namespace
 
 SFSE_PLUGIN_LOAD(const SFSE::LoadInterface* a_sfse)
 {
-	// Each patched call takes 14 bytes of trampoline (5 calls).
+	// Each patched call takes 14 bytes of trampoline (6 calls).
 	SFSE::Init(a_sfse, { .trampoline = true, .trampolineSize = 128 });
 
 	REX::INFO("{} {} loading", SFSE::GetPluginName(), SFSE::GetPluginVersion().string());
@@ -32,10 +33,18 @@ SFSE_PLUGIN_LOAD(const SFSE::LoadInterface* a_sfse)
 	}
 	REX::INFO("Workshop template {:08X}; replace outpost placement: {}", settings.workshopTemplate,
 		settings.replaceOutpostPlacement ? "yes" : "no");
+	REX::INFO("Selection: any object {}, loose items {}, statics {}, release unmoved {}", settings.selectAnyObject,
+		settings.selectLooseItems, settings.selectStatics, settings.releaseUnmoved);
 
 	// Check every Address Library ID up front, so a missing one leaves the game untouched instead of
 	// ending it; then check the calls before patching them.
-	g_active = WSA::Address::AllPresent() && WSA::Scanner::Install();
+	// Each part checks its calls before patching and patches nothing if they differ.
+	g_active = WSA::Address::AllPresent();
+	if (g_active) {
+		const bool scanner = WSA::Scanner::Install();
+		const bool selection = WSA::Selection::Install();
+		g_active = scanner || selection;
+	}
 	if (!g_active) {
 		REX::ERROR("The plugin stays inactive");
 	}

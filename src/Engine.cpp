@@ -97,6 +97,49 @@ namespace WSA::Engine
 		return hasKeyword(a_ref, *keyword);
 	}
 
+	bool IsDeleted(const RE::TESObjectREFR* a_ref) { return ((At<std::uint32_t>(a_ref, FormFlags) >> 5) & 1) != 0; }
+	bool IsDisabled(const RE::TESObjectREFR* a_ref) { return (At<std::uint16_t>(a_ref, InGameFlags) & 1) != 0; }
+
+	bool HasExtra(const RE::TESObjectREFR* a_ref, std::uint8_t a_type)
+	{
+		auto* const extra = At<void*>(a_ref, RefExtraData);
+		if (!extra) {
+			return false;
+		}
+		static REL::Relocation<void* (*)(void*, std::uint8_t)> getExtra{ GetExtraData };
+		return getExtra(extra, a_type) != nullptr;
+	}
+
+	RE::TESObjectREFR* OwningWorkshop(const RE::TESObjectREFR* a_ref)
+	{
+		static REL::Relocation<void**> keyword{ WorkshopItemKeyword };
+		auto* const                    extra = At<void*>(a_ref, RefExtraData);
+		if (!extra || !*keyword) {
+			return nullptr;
+		}
+		static REL::Relocation<RE::TESObjectREFR* (*)(void*, const void*, bool)> getLinkedRef{ GetLinkedRef };
+		return getLinkedRef(extra, *keyword, false);
+	}
+
+	void SetOwningWorkshop(RE::TESObjectREFR* a_ref, RE::TESObjectREFR* a_workshop)
+	{
+		static REL::Relocation<void**> keyword{ WorkshopItemKeyword };
+		if (!*keyword) {
+			return;
+		}
+		static REL::Relocation<void (*)(RE::TESObjectREFR*, RE::TESObjectREFR*, void*, bool)> setLinkedRef{ GameID::SetLinkedRef };
+		setLinkedRef(a_ref, a_workshop, *keyword, true);
+	}
+
+	void RebuildItemTable(RE::TESObjectREFR* a_workshop)
+	{
+		static REL::Relocation<std::uint32_t*> builtFor{ ItemTableWorkshopHandle };
+		static REL::Relocation<void*>          table{ ItemTable };
+		static REL::Relocation<void (*)(void*, RE::TESObjectREFR*, std::uint32_t, void*)> build{ BuildItemTable };
+		*builtFor = InvalidHandle();  // the table rebuilds only for a different workshop
+		build(table.get(), a_workshop, 1, nullptr);
+	}
+
 	std::uint32_t PlaceAt(RE::TESForm* a_base, const RE::TESObjectREFR* a_at)
 	{
 		static REL::Relocation<void**> dataHandler{ DataHandlerSingleton };

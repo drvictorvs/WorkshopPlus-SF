@@ -71,6 +71,10 @@ namespace WSA
 			{ "General", "bReplaceOutpostPlacement", Kind::Bool, &replaceOutpostPlacement },
 			{ "General", "iWorkshopTemplate", Kind::FormID, &workshopTemplate },
 			{ "General", "bDebugLog", Kind::Bool, &debugLog },
+			{ "Selection", "bSelectAnyObject", Kind::Bool, &selectAnyObject },
+			{ "Selection", "bSelectLooseItems", Kind::Bool, &selectLooseItems },
+			{ "Selection", "bSelectStatics", Kind::Bool, &selectStatics },
+			{ "Selection", "bReleaseUnmoved", Kind::Bool, &releaseUnmoved },
 		};
 
 		const auto    path = std::filesystem::path("Data/SFSE/Plugins/WorkshopAnywhereSF.ini");

@@ -115,6 +115,15 @@ namespace WSA::Address
 				{ GameID::TESForm_DecRefCount.id(), "TESForm::DecRefCount" },
 				{ GameID::PlayerSingleton.id(), "PlayerCharacter singleton" },
 				{ GameID::InvalidRefHandle.id(), "invalid reference handle" },
+				{ GameID::kPickFilter.function.id(), GameID::kPickFilter.name },
+				{ GameID::PickFilter.id(), "workshop pick filter" },
+				{ GameID::ItemTable.id(), "workshop item table" },
+				{ GameID::ItemTableWorkshopHandle.id(), "workshop item table's workshop" },
+				{ GameID::BuildItemTable.id(), "build workshop item table" },
+				{ GameID::SetLinkedRef.id(), "TESObjectREFR::SetLinkedRef" },
+				{ GameID::GetLinkedRef.id(), "ExtraDataList linked ref" },
+				{ GameID::GetExtraData.id(), "ExtraDataList::GetByType" },
+				{ GameID::WorkshopItemKeyword.id(), "WorkshopItem keyword" },
 			};
 			bool all = true;
 			for (const auto& need : needs) {

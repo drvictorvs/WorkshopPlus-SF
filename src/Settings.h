@@ -18,6 +18,16 @@ namespace WSA
 		//   0x002C60E9  OutpostBeaconActivator           (all outpost categories; the beacon model)
 		std::uint32_t workshopTemplate{ 0x002EF273 };
 
+		// [Selection]
+		// In workshop mode, objects that aren't the workshop's can be picked and moved.
+		bool selectAnyObject{ true };
+		// Also loose items: misc objects, books, weapons, armor, ammo, food and drink.
+		bool selectLooseItems{ true };
+		// Also plain statics. Walls, floors and other architecture are statics too.
+		bool selectStatics{ false };
+		// Objects you only looked at stop being the workshop's when you look away.
+		bool releaseUnmoved{ true };
+
 		bool debugLog{ false };
 
 		static Settings& Get()

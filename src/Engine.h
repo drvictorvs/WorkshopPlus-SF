@@ -58,6 +58,20 @@ namespace WSA::Engine
 	// Whether the reference has the Workshop keyword (what workshop mode requires).
 	bool HasWorkshopKeyword(const RE::TESObjectREFR* a_ref);
 
+	bool IsDeleted(const RE::TESObjectREFR* a_ref);
+	bool IsDisabled(const RE::TESObjectREFR* a_ref);
+	bool HasExtra(const RE::TESObjectREFR* a_ref, std::uint8_t a_type);
+
+	// The workshop a reference belongs to (linked under WorkshopItemKeyword), or null.
+	RE::TESObjectREFR* OwningWorkshop(const RE::TESObjectREFR* a_ref);
+
+	// Links a_ref to a_workshop under WorkshopItemKeyword (null unlinks), as the game does for the
+	// items you build.
+	void SetOwningWorkshop(RE::TESObjectREFR* a_ref, RE::TESObjectREFR* a_workshop);
+
+	// Rebuilds workshop mode's item table for a_workshop (its WorkshopItemKeyword children).
+	void RebuildItemTable(RE::TESObjectREFR* a_workshop);
+
 	// Creates a reference to a_base at a_at's position, facing its way (upright), in its cell (what the console's
 	// placement commands do). Returns its handle, or the invalid handle.
 	std::uint32_t PlaceAt(RE::TESForm* a_base, const RE::TESObjectREFR* a_at);

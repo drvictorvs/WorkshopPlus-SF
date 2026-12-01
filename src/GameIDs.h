@@ -45,6 +45,42 @@ namespace WSA::GameID
 	// (or a ship) the whole cell, unless the workshop has linked collision primitives; outside, a radius
 	// or the location's outpost border around it. A workshop placed at the player passes all three.
 
+	// ---- Selecting objects in workshop mode -------------------------------------------------------
+
+	// Each frame, workshop mode casts along the view (ID 121659) and asks, for each object hit in
+	// turn, whether it can be picked: bool (void*, EngineData*, TESObjectREFR*, void*), ID 121612.
+	// The first object it accepts becomes the pick (highlighted, editable with E). It accepts the
+	// workshop's own items: the references in the engine's item table (below). The plugin replaces
+	// the call, after checking that the five bytes there still call 121612.
+	inline constexpr CallSite kPickFilter{ REL::ID(121659), 0x70E, "workshop pick filter" };
+	inline constexpr REL::ID  PickFilter{ 121612 };
+
+	// The engine's item table and the handle of the workshop it was built for (table + 0x98): the
+	// workshop's linked-ref children under WorkshopItemKeyword. Rebuilt only when that handle differs.
+	inline constexpr REL::ID ItemTable{ 928955 };
+	inline constexpr REL::ID ItemTableWorkshopHandle{ 928965 };
+
+	// void (ItemTable*, TESObjectREFR* workshop, std::uint32_t flag, void*). Fills the table; workshop
+	// mode's start passes 1.
+	inline constexpr REL::ID BuildItemTable{ 121522 };
+
+	// void (TESObjectREFR* ref, TESObjectREFR* target, BGSKeyword*, bool). TESObjectREFR::SetLinkedRef:
+	// also updates the target's linked-ref children (what BuildItemTable reads). Null target unlinks.
+	inline constexpr REL::ID SetLinkedRef{ 64299 };
+
+	// TESObjectREFR* (ExtraDataList*, BGSKeyword*, bool). The reference linked under a keyword; the
+	// workshop code passes false.
+	inline constexpr REL::ID GetLinkedRef{ 44922 };
+
+	// BSExtraData* (ExtraDataList*, std::uint8_t type). Same as in More Informative Console.
+	inline constexpr REL::ID GetExtraData{ 37878 };
+
+	// BGSKeyword* (global; the "WorkshopItem" default object's form: WorkshopItemKeyword, 00054BA6).
+	// Workshop items are linked to their workshop under it.
+	inline constexpr REL::ID WorkshopItemKeyword{ 913293 };
+
+	inline constexpr std::uint8_t kExtraAliasInstanceArray = 0x80;  // quest aliases
+
 	// ---- Forms -----------------------------------------------------------------------------------
 
 	// BGSKeyword* (global; the "Workshop" default object's form: WorkshopKeyword, 00054BA7).
@@ -91,6 +127,8 @@ namespace WSA::GameID
 	namespace Offset
 	{
 		// TESForm
+		inline constexpr std::size_t FormFlags = 0x20;     // std::uint32_t; bit 5 = deleted (the pick filter's check)
+		inline constexpr std::size_t InGameFlags = 0x2C;   // std::uint16_t; bit 0 = disabled
 		inline constexpr std::size_t FormID = 0x28;    // std::uint32_t
 		inline constexpr std::size_t FormType = 0x2E;  // std::uint8_t; 0x1E = activator
 
@@ -99,6 +137,10 @@ namespace WSA::GameID
 		inline constexpr std::size_t RefPosition = 0x8C;    // NiPoint3
 		inline constexpr std::size_t RefBaseObject = 0x98;  // TESBoundObject*
 		inline constexpr std::size_t RefParentCell = 0xB0;  // TESObjectCELL*
+		inline constexpr std::size_t RefExtraData = 0xC8;   // ExtraDataList*
+
+		// Workshop engine data (passed to the pick filter): the workshop in use.
+		inline constexpr std::size_t EngineWorkshop = 0x608;  // TESObjectREFR*
 
 		// TESObjectCELL (game code; CommonLibSF's header is 8 bytes off for these)
 		inline constexpr std::size_t CellFlags = 0x48;       // bit 0 = interior
@@ -118,5 +160,21 @@ namespace WSA::GameID
 		inline constexpr std::size_t NewRefrFlagC = 0x98;       // u32 1
 	}
 
-	inline constexpr std::uint8_t kFormTypeActivator = 0x1E;
+	namespace FormType
+	{
+		inline constexpr std::uint8_t Activator = 0x1E;
+		inline constexpr std::uint8_t Armor = 0x22;
+		inline constexpr std::uint8_t Book = 0x23;
+		inline constexpr std::uint8_t Container = 0x24;
+		inline constexpr std::uint8_t Light = 0x27;
+		inline constexpr std::uint8_t Misc = 0x28;
+		inline constexpr std::uint8_t Static = 0x29;
+		inline constexpr std::uint8_t MovableStatic = 0x2C;
+		inline constexpr std::uint8_t Furniture = 0x2F;
+		inline constexpr std::uint8_t Weapon = 0x30;
+		inline constexpr std::uint8_t Ammo = 0x31;
+		inline constexpr std::uint8_t Ingestible = 0x36;
+		inline constexpr std::uint8_t GenericBaseForm = 0x41;
+	}
+	inline constexpr std::uint8_t kFormTypeActivator = FormType::Activator;
 }

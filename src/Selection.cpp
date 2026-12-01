@@ -1,0 +1,193 @@
+#include "Selection.h"
+
+#include "Engine.h"
+#include "GameIDs.h"
+#include "Settings.h"
+
+namespace WSA::Selection
+{
+	namespace
+	{
+		using Filter = bool (*)(void* a_unused, void* a_engine, RE::TESObjectREFR* a_ref, void* a_unused2);
+
+		Filter g_filter{ nullptr };
+
+		// Objects the plugin made a workshop's items, not moved yet: released when you look away.
+		struct Adopted
+		{
+			std::uint32_t formID;
+			std::uint32_t workshopID;
+			Engine::Vec3  position;
+			Engine::Vec3  angle;
+		};
+		std::vector<Adopted> g_adopted;
+		std::uint32_t        g_hovered{ 0 };  // form ID of the object the filter last accepted
+		std::uint32_t        g_calls{ 0 };
+
+		std::unordered_set<std::uint32_t> g_loggedRefusals;
+
+		bool Debug() { return Settings::Get().debugLog; }
+
+		RE::TESObjectREFR* EngineWorkshop(void* a_engine)
+		{
+			return *reinterpret_cast<RE::TESObjectREFR**>(reinterpret_cast<std::uintptr_t>(a_engine) + GameID::Offset::EngineWorkshop);
+		}
+
+		bool AllowedType(std::uint8_t a_type)
+		{
+			namespace T = GameID::FormType;
+			const auto& s = Settings::Get();
+			switch (a_type) {
+			case T::Furniture:
+			case T::Container:
+			case T::Light:
+			case T::MovableStatic:
+			case T::GenericBaseForm:
+				return true;
+			case T::Misc:
+			case T::Book:
+			case T::Armor:
+			case T::Weapon:
+			case T::Ammo:
+			case T::Ingestible:
+				return s.selectLooseItems;
+			case T::Static:
+				return s.selectStatics;
+			default:
+				return false;
+			}
+		}
+
+		// Why an object can't be made the workshop's, or null if it can.
+		const char* Refusal(RE::TESObjectREFR* a_ref, RE::TESObjectREFR* a_workshop)
+		{
+			if (a_ref == a_workshop || a_ref == Engine::GetPlayer()) {
+				return "the workshop or the player";
+			}
+			if (Engine::IsDeleted(a_ref) || Engine::IsDisabled(a_ref)) {
+				return "deleted or disabled";
+			}
+			auto* const base = Engine::BaseObject(a_ref);
+			if (!base || !AllowedType(Engine::FormType(base))) {
+				return "kind of object";
+			}
+			if (Engine::HasExtra(a_ref, GameID::kExtraAliasInstanceArray)) {
+				return "used by a quest";
+			}
+			if (Engine::OwningWorkshop(a_ref)) {
+				return "belongs to another workshop";
+			}
+			return nullptr;
+		}
+
+		void LogRefusal(RE::TESObjectREFR* a_ref, const char* a_why)
+		{
+			if (!Debug()) {
+				return;
+			}
+			if (g_loggedRefusals.size() > 512) {
+				g_loggedRefusals.clear();
+			}
+			if (g_loggedRefusals.insert(Engine::FormID(a_ref)).second) {
+				auto* const base = Engine::BaseObject(a_ref);
+				REX::INFO("Not selectable: {:08X} (base {:08X}, type {:#04X}): {}", Engine::FormID(a_ref),
+					base ? Engine::FormID(base) : 0, base ? Engine::FormType(base) : 0, a_why);
+			}
+		}
+
+		bool Moved(const Adopted& a_entry, const RE::TESObjectREFR* a_ref)
+		{
+			const auto p = Engine::Position(a_ref);
+			const auto a = Engine::Angle(a_ref);
+			const auto differs = [](float x, float y, float eps) { return std::fabs(x - y) > eps; };
+			return differs(p.x, a_entry.position.x, 0.01F) || differs(p.y, a_entry.position.y, 0.01F) || differs(p.z, a_entry.position.z, 0.01F) ||
+			       differs(a.x, a_entry.angle.x, 0.001F) || differs(a.y, a_entry.angle.y, 0.001F) || differs(a.z, a_entry.angle.z, 0.001F);
+		}
+
+		// Releases the adopted objects you're no longer looking at and haven't moved.
+		void ReleaseUnmoved(RE::TESObjectREFR* a_workshop)
+		{
+			const auto current = Engine::FormID(a_workshop);
+			bool       changed = false;
+			std::erase_if(g_adopted, [&](const Adopted& a_entry) {
+				if (a_entry.formID == g_hovered) {
+					return false;
+				}
+				auto* const ref = reinterpret_cast<RE::TESObjectREFR*>(Engine::LookupForm(a_entry.formID));
+				if (!ref || Engine::IsDeleted(ref)) {
+					return true;  // stored or gone
+				}
+				auto* const owner = Engine::OwningWorkshop(ref);
+				if (!owner || Engine::FormID(owner) != a_entry.workshopID) {
+					return true;  // no longer linked the way the plugin linked it
+				}
+				if (Moved(a_entry, ref)) {
+					REX::INFO("Kept {:08X} in workshop {:08X}: moved", a_entry.formID, a_entry.workshopID);
+					return true;
+				}
+				Engine::SetOwningWorkshop(ref, nullptr);
+				changed = changed || a_entry.workshopID == current;
+				if (Debug()) {
+					REX::INFO("Released {:08X}: not moved", a_entry.formID);
+				}
+				return true;
+			});
+			if (changed) {
+				Engine::RebuildItemTable(a_workshop);
+			}
+		}
+
+		bool PickFilter(void* a_unused, void* a_engine, RE::TESObjectREFR* a_ref, void* a_unused2)
+		{
+			bool accepted = g_filter(a_unused, a_engine, a_ref, a_unused2);
+			auto* const workshop = a_engine ? EngineWorkshop(a_engine) : nullptr;
+			if (!workshop || !a_ref) {
+				return accepted;
+			}
+
+			if (!accepted && Settings::Get().selectAnyObject) {
+				if (const auto* why = Refusal(a_ref, workshop)) {
+					LogRefusal(a_ref, why);
+				} else {
+					Engine::SetOwningWorkshop(a_ref, workshop);
+					Engine::RebuildItemTable(workshop);
+					accepted = g_filter(a_unused, a_engine, a_ref, a_unused2);
+					auto* const base = Engine::BaseObject(a_ref);
+					REX::INFO("Made {:08X} (base {:08X}, type {:#04X}) an item of workshop {:08X}: {}", Engine::FormID(a_ref),
+						Engine::FormID(base), Engine::FormType(base), Engine::FormID(workshop),
+						accepted ? "selectable" : "still not selectable");
+					if (Settings::Get().releaseUnmoved) {
+						g_adopted.push_back({ Engine::FormID(a_ref), Engine::FormID(workshop), Engine::Position(a_ref), Engine::Angle(a_ref) });
+					}
+				}
+			}
+
+			if (accepted) {
+				g_hovered = Engine::FormID(a_ref);
+			}
+			if (!g_adopted.empty() && ++g_calls % 30 == 0) {
+				ReleaseUnmoved(workshop);
+			}
+			return accepted;
+		}
+	}
+
+	bool Install()
+	{
+		const auto& site = GameID::kPickFilter;
+		const auto  address = site.function.address() + site.offset;
+		const auto  target = GameID::PickFilter.address();
+		const auto* bytes = reinterpret_cast<const std::uint8_t*>(address);
+		std::int32_t rel = 0;
+		std::memcpy(&rel, bytes + 1, sizeof(rel));
+		if (bytes[0] != 0xE8 || address + 5 + rel != target) {
+			REX::ERROR("The {} call (ID {} + {:#X}) is not the expected call (ID {})", site.name, site.function.id(), site.offset,
+				GameID::PickFilter.id());
+			return false;
+		}
+		g_filter = reinterpret_cast<Filter>(target);
+		REL::GetTrampoline().write_call<5>(address, &PickFilter);
+		REX::INFO("Selection hook installed");
+		return true;
+	}
+}

@@ -2,7 +2,7 @@
 set_xmakever("3.0.0")
 
 set_project("WorkshopAnywhereSF")
-set_version("0.1.0")
+set_version("0.2.0")
 set_license("GPL-3.0")
 
 set_arch("x64")
@@ -20,7 +20,7 @@ target("WorkshopAnywhereSF", function()
     add_rules("commonlibsf.plugin", {
         name = "WorkshopAnywhereSF",
         author = "drvictorvs",
-        description = "Open the workshop from the hand scanner anywhere"
+        description = "Open the workshop from the hand scanner anywhere, and move any object in it"
     })
 
     add_files("src/**.cpp")

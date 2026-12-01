@@ -1,8 +1,8 @@
 # Workshop Anywhere SF
 
-An SFSE plugin for Starfield that opens the workshop from the hand scanner wherever you are: the same build mode you get when decorating your ship, in a city, a station, a cave or open ground. Open the scanner and press its outpost button; where the game would say "Cannot place outpost", you get workshop mode instead.
+An SFSE plugin for Starfield that opens the workshop from the hand scanner wherever you are: the same build mode you get when decorating your ship, in a city, a station, a cave or open ground. Open the scanner and press its outpost button; where the game would say "Cannot place outpost", you get workshop mode instead. And in workshop mode, the objects that were already there (furniture, containers, lights, clutter) can be picked and moved like the ones you built.
 
-Status: 0.1.0, untested in game.
+Status: 0.2.0. Opening the workshop anywhere works in game since 0.1.0; selecting any object (0.2.0) is untested.
 
 Requires [SFSE](https://www.nexusmods.com/starfield/mods/106) and [Address Library for SFSE Plugins](https://www.nexusmods.com/starfield/mods/3256). Built for Starfield 1.16.244. No plugin (ESM/ESP) needed.
 
@@ -12,6 +12,7 @@ Requires [SFSE](https://www.nexusmods.com/starfield/mods/106) and [Address Libra
 - **In your ship, your home or an outpost:** nothing changes; the game opens its own workshop.
 - **On open ground where outposts are allowed:** the game still places an outpost beacon, unless `bReplaceOutpostPlacement = 1`.
 - **In a vehicle:** nothing changes (the game asks you to get out).
+- **Moving what was already there:** in workshop mode (any workshop: your ship, home, an outpost, or the plugin's), aim at furniture, a container, a light, a decoration or a loose item and it is highlighted like your own items: E to move it. Not selectable: people and creatures, doors, activators, terminals, markers, plants you can harvest, anything a quest uses, and objects that belong to another workshop. Plain statics (which include walls and floors) only with `bSelectStatics = 1`.
 
 ## Settings
 
@@ -23,22 +24,28 @@ Requires [SFSE](https://www.nexusmods.com/starfield/mods/106) and [Address Libra
 | `bReplaceOutpostPlacement` | 0 | 1: a workshop instead of an outpost beacon where outposts are allowed |
 | `iWorkshopTemplate` | `0x002EF273` | The workshop activator placed: `0x002EF273` ship decoration marker, `0x00024DC7` player home workshop, `0x002C60E9` outpost beacon (every outpost category) |
 | `bDebugLog` | 0 | More detail in the log |
+| `[Selection] bSelectAnyObject` | 1 | In workshop mode, objects that aren't the workshop's can be picked and moved |
+| `[Selection] bSelectLooseItems` | 1 | Also loose items (misc objects, books, weapons, armor, ammo, food and drink) |
+| `[Selection] bSelectStatics` | 0 | Also plain statics, walls and floors included |
+| `[Selection] bReleaseUnmoved` | 1 | An object you only looked at stops being the workshop's when you look away; 0 keeps every object you aimed at |
 
 ## How it works
 
 - **The scanner's question:** before it shows its outpost button, when you press it, and when it closes, the scanner asks the game for the workshop to open where you are (Address Library ID 73738): your ship's or home's, an outpost's, or none where an outpost beacon may go. The plugin replaces the scanner's five calls to it. Where the answer is "nothing allowed here", the plugin answers "allowed"; when the scanner closes, it hands over its own workshop.
 - **The workshop:** a reference to a workshop activator, created where you stand with the engine's create-reference function (ID 46570), the one Papyrus `PlaceAtMe` and the console's placement commands use. The game opens workshop mode on it as on any other: it requires an activator with the `WorkshopKeyword` keyword and you inside its buildable area, which in an interior is the whole cell and outside is a radius around the workshop.
 - **One workshop per session:** the next time, the same reference is moved to you (`MoveTo`, ID 118176) instead of creating another.
+- **What workshop mode can pick:** each frame it casts along the view (ID 121659) and asks a filter (ID 121612), object by object, whether it can be picked. The filter accepts the workshop's items: the objects linked to the workshop under `WorkshopItemKeyword`, which the engine keeps in a table (built by ID 121522). The plugin replaces that one call. When the filter refuses an object that qualifies, the plugin links it to the workshop the way the game links the items you build (`SetLinkedRef`, ID 64299), rebuilds the table and asks again. With `bReleaseUnmoved`, once you look at something else, objects it linked and you didn't move are unlinked again.
 
-Before doing anything, the plugin checks that every Address Library ID it uses exists for the running game version, and that each of the five calls it replaces is still a call to the scanner's lookup. If not, it logs why and stays inactive.
+Before doing anything, the plugin checks that every Address Library ID it uses exists for the running game version, and that each of the six calls it replaces is still the expected call. If not, it logs why and leaves that part out (or stays inactive).
 
-The log is at `Documents\My Games\Starfield\SFSE\Logs\WorkshopAnywhereSF.log`. It records each time the plugin places or moves its workshop, and when the scanner closes, whose workshop the game opened.
+The log is at `Documents\My Games\Starfield\SFSE\Logs\WorkshopAnywhereSF.log`. It records each time the plugin places or moves its workshop, whose workshop the game opened when the scanner closes, and each object it makes a workshop's item and keeps; `bDebugLog = 1` adds the objects it refuses (once each, with the reason) and the ones it releases.
 
 ## Not yet
 
 - What you build stays where you built it, but it still belongs to the plugin's workshop, wherever that is now.
 - The workshop stays where you last used it. After loading a save, a new one is placed the first time; the old one remains where it was (and works as a workshop there).
-- More objects to select and move in workshop mode (the game's own furniture and clutter).
+- Objects the plugin made a workshop's items and you moved stay that workshop's items (they can be stored or scrapped there like your own).
+- If you leave workshop mode while still looking at an object you didn't move, it stays the workshop's item until you look elsewhere in workshop mode later in the same session; after loading a save, it stays the workshop's item.
 - Settings in OSF Settings.
 
 ## Build
