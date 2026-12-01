@@ -1,4 +1,4 @@
-# Workshop Anywhere SF
+# Workshop Plus SF
 
 An SFSE plugin for Starfield that opens the workshop from the hand scanner wherever you are: the same build mode you get when decorating your ship, in a city, a station, a cave or open ground. Open the scanner and press its outpost button; where the game would say "Cannot place outpost", you get workshop mode instead. And in workshop mode, the objects that were already there (furniture, containers, lights, clutter) can be picked and moved like the ones you built.
 
@@ -16,7 +16,7 @@ Requires [SFSE](https://www.nexusmods.com/starfield/mods/106) and [Address Libra
 
 ## Settings
 
-`Data\SFSE\Plugins\WorkshopAnywhereSF.ini`:
+`Data\SFSE\Plugins\WorkshopPlusSF.ini`:
 
 | Setting | Default | Does |
 |---|---|---|
@@ -38,7 +38,7 @@ Requires [SFSE](https://www.nexusmods.com/starfield/mods/106) and [Address Libra
 
 Before doing anything, the plugin checks that every Address Library ID it uses exists for the running game version, and that each of the six calls it replaces is still the expected call. If not, it logs why and leaves that part out (or stays inactive).
 
-The log is at `Documents\My Games\Starfield\SFSE\Logs\WorkshopAnywhereSF.log`. It records each time the plugin places or moves its workshop, whose workshop the game opened when the scanner closes, and each object it makes a workshop's item and keeps; `bDebugLog = 1` adds the objects it refuses (once each, with the reason) and the ones it releases.
+The log is at `Documents\My Games\Starfield\SFSE\Logs\WorkshopPlusSF.log`. It records each time the plugin places or moves its workshop, whose workshop the game opened when the scanner closes, and each object it makes a workshop's item and keeps; `bDebugLog = 1` adds the objects it refuses (once each, with the reason) and the ones it releases.
 
 ## Not yet
 
@@ -54,7 +54,7 @@ Requires Visual Studio 2022 Build Tools (C++), XMake 3.0+ and Git. CommonLibSF (
 
 ```
 ...\Projects\commonlibsf
-...\Projects\WorkshopAnywhere-SF   <- this folder
+...\Projects\WorkshopPlus-SF   <- this folder
 ```
 
 In this folder:
@@ -64,12 +64,12 @@ xmake f -c -m releasedbg
 xmake build -v
 ```
 
-`WorkshopAnywhereSF.dll` and `.pdb` land in `build\windows\x64\releasedbg\`, and each build also copies them to `dist\Data\SFSE\Plugins\`, next to the INI, so `dist\Data` holds the complete mod (git ignores the copies). With `XSE_SF_MODS_PATH` (or `XSE_SF_GAME_PATH`) set, `xmake install` copies them and the INI into place. Otherwise, make a mod with:
+`WorkshopPlusSF.dll` and `.pdb` land in `build\windows\x64\releasedbg\`, and each build also copies them to `dist\Data\SFSE\Plugins\`, next to the INI, so `dist\Data` holds the complete mod (git ignores the copies). With `XSE_SF_MODS_PATH` (or `XSE_SF_GAME_PATH`) set, `xmake install` copies them and the INI into place. Otherwise, make a mod with:
 
 ```
-Data/SFSE/Plugins/WorkshopAnywhereSF.dll
-Data/SFSE/Plugins/WorkshopAnywhereSF.pdb
-Data/SFSE/Plugins/WorkshopAnywhereSF.ini
+Data/SFSE/Plugins/WorkshopPlusSF.dll
+Data/SFSE/Plugins/WorkshopPlusSF.pdb
+Data/SFSE/Plugins/WorkshopPlusSF.ini
 ```
 
 ## License

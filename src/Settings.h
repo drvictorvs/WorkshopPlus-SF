@@ -2,7 +2,7 @@
 
 namespace WSA
 {
-	// Values come from Data/SFSE/Plugins/WorkshopAnywhereSF.ini.
+	// Values come from Data/SFSE/Plugins/WorkshopPlusSF.ini.
 	struct Settings
 	{
 		// [General]
@@ -24,7 +24,7 @@ namespace WSA
 		// Also loose items: misc objects, books, weapons, armor, ammo, food and drink.
 		bool selectLooseItems{ true };
 		// Also plain statics. Walls, floors and other architecture are statics too.
-		bool selectStatics{ false };
+		bool selectStatics{ true };
 		// Objects you only looked at stop being the workshop's when you look away.
 		bool releaseUnmoved{ true };
 

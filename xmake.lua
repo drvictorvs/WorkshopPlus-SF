@@ -1,7 +1,7 @@
--- Workshop Anywhere SF
+-- Workshop Plus SF
 set_xmakever("3.0.0")
 
-set_project("WorkshopAnywhereSF")
+set_project("WorkshopPlusSF")
 set_version("0.2.0")
 set_license("GPL-3.0")
 
@@ -16,9 +16,9 @@ set_defaultmode("releasedbg")  -- optimized, with a .pdb for crash loggers such 
 -- CommonLibSF (OSF's fork) is expected next to this project, in ../commonlibsf, see README: "Build".
 includes("../commonlibsf")
 
-target("WorkshopAnywhereSF", function()
+target("WorkshopPlusSF", function()
     add_rules("commonlibsf.plugin", {
-        name = "WorkshopAnywhereSF",
+        name = "WorkshopPlusSF",
         author = "drvictorvs",
         description = "Open the workshop from the hand scanner anywhere, and move any object in it"
     })
@@ -30,7 +30,7 @@ target("WorkshopAnywhereSF", function()
     -- Record only the PDB's file name in the DLL, not the build machine's path.
     add_ldflags("/PDBALTPATH:%_PDB%", { force = true })
 
-    add_installfiles("dist/Data/SFSE/Plugins/WorkshopAnywhereSF.ini", { prefixdir = "SFSE/Plugins" })
+    add_installfiles("dist/Data/SFSE/Plugins/WorkshopPlusSF.ini", { prefixdir = "SFSE/Plugins" })
 
     -- After each build, copy the plugin next to its INI in dist/, so dist/Data is the complete mod.
     after_build(function(target)

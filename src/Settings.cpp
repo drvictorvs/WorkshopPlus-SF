@@ -77,7 +77,7 @@ namespace WSA
 			{ "Selection", "bReleaseUnmoved", Kind::Bool, &releaseUnmoved },
 		};
 
-		const auto    path = std::filesystem::path("Data/SFSE/Plugins/WorkshopAnywhereSF.ini");
+		const auto    path = std::filesystem::path("Data/SFSE/Plugins/WorkshopPlusSF.ini");
 		std::ifstream file(path);
 		if (!file) {
 			REX::INFO("No {} found; using defaults", path.string());
