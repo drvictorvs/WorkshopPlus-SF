@@ -1,0 +1,27 @@
+#pragma once
+
+#include <RE/Starfield.h>
+#include <SFSE/SFSE.h>
+
+#include <intrin.h>
+
+#include <algorithm>
+#include <array>
+#include <atomic>
+#include <chrono>
+#include <cmath>
+#include <cstdint>
+#include <cstring>
+#include <cwctype>
+#include <filesystem>
+#include <format>
+#include <limits>
+#include <fstream>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+using namespace std::literals;

@@ -1,0 +1,207 @@
+#include "Scanner.h"
+
+#include "Engine.h"
+#include "GameIDs.h"
+#include "Settings.h"
+
+namespace WSA::Scanner
+{
+	namespace
+	{
+		using Lookup = bool (*)(RE::TESObjectREFR** a_workshop, bool a_flag, std::uint8_t* a_status, std::uint32_t a_handle);
+
+		Lookup g_lookup{ nullptr };
+
+		// The workshop the plugin placed this session (one reference, moved to wherever it's needed),
+		// and one reference count on it while it may be in use.
+		std::uint32_t  g_workshopHandle{ 0 };
+		Engine::RefPtr g_workshop;
+
+		bool Debug() { return Settings::Get().debugLog; }
+
+		// The game refused (no workshop here, no outpost allowed); the plugin takes over unless the
+		// player is in a vehicle.
+		bool CanTakeOver(bool a_result, const std::uint8_t* a_status)
+		{
+			return !a_result && Settings::Get().enabled && (!a_status || *a_status != GameID::kStatusInVehicle);
+		}
+
+		RE::TESForm* Template()
+		{
+			auto* form = Engine::LookupForm(Settings::Get().workshopTemplate);
+			if (!form || Engine::FormType(form) != GameID::kFormTypeActivator) {
+				return nullptr;
+			}
+			return form;
+		}
+
+		// The plugin's workshop, at the player. Null if it can't be made.
+		RE::TESObjectREFR* ProvideWorkshop()
+		{
+			auto* const player = Engine::GetPlayer();
+			if (!player || !Engine::ParentCell(player)) {
+				return nullptr;
+			}
+			auto* const base = Template();
+			if (!base) {
+				REX::ERROR("iWorkshopTemplate {:08X} is not an activator; can't open a workshop here", Settings::Get().workshopTemplate);
+				return nullptr;
+			}
+
+			// Reuse this session's workshop if it still exists and has the same base.
+			if (auto ref = Engine::FromHandle(g_workshopHandle); ref && Engine::BaseObject(ref.get()) == base) {
+				Engine::MoveToRef(ref.get(), player);
+				const auto p = Engine::Position(ref.get());
+				REX::INFO("Moved the workshop {:08X} to the player ({:.1f}, {:.1f}, {:.1f})", Engine::FormID(ref.get()), p.x, p.y, p.z);
+				g_workshop = std::move(ref);
+				return g_workshop.get();
+			}
+
+			const auto handle = Engine::PlaceAt(base, player);
+			auto       ref = Engine::FromHandle(handle);
+			if (!ref) {
+				REX::ERROR("Could not create a workshop from {:08X}", Engine::FormID(base));
+				return nullptr;
+			}
+			if (!Engine::HasWorkshopKeyword(ref.get())) {
+				REX::ERROR("The workshop {:08X} (from {:08X}) has no Workshop keyword; the game won't open it",
+					Engine::FormID(ref.get()), Engine::FormID(base));
+				return nullptr;
+			}
+			const auto p = Engine::Position(ref.get());
+			REX::INFO("Placed a workshop {:08X} (from {:08X}) at the player ({:.1f}, {:.1f}, {:.1f}), {}",
+				Engine::FormID(ref.get()), Engine::FormID(base), p.x, p.y, p.z,
+				Engine::IsInterior(Engine::ParentCell(ref.get())) ? "interior" : "exterior");
+			g_workshopHandle = handle;
+			g_workshop = std::move(ref);
+			return g_workshop.get();
+		}
+
+		// ---- The five call sites ------------------------------------------------------------------
+
+		// The scanner UI asking whether to offer the button.
+		bool Availability(RE::TESObjectREFR** a_workshop, bool a_flag, std::uint8_t* a_status, std::uint32_t a_handle)
+		{
+			const bool result = g_lookup(a_workshop, a_flag, a_status, a_handle);
+			if (!CanTakeOver(result, a_status)) {
+				return result;
+			}
+			if (a_status) {
+				*a_status = 0;
+			}
+			return true;
+		}
+
+		// The button was pressed: let the request through (the workshop is made when the scanner closes).
+		bool ButtonPressed(RE::TESObjectREFR** a_workshop, bool a_flag, std::uint8_t* a_status, std::uint32_t a_handle)
+		{
+			const bool result = g_lookup(a_workshop, a_flag, a_status, a_handle);
+			if (Debug()) {
+				REX::INFO("Outpost button: game {} (status {}, workshop {:08X})", result ? "allows" : "refuses",
+					a_status ? *a_status : 0xFF, a_workshop && *a_workshop ? Engine::FormID(*a_workshop) : 0);
+			}
+			if (!CanTakeOver(result, a_status)) {
+				return result;
+			}
+			if (a_status) {
+				*a_status = 0;
+			}
+			if (a_workshop) {
+				*a_workshop = nullptr;
+			}
+			return true;
+		}
+
+		// The scanner closed with the request: give the game a workshop to open where it has none.
+		bool ScannerClosed(RE::TESObjectREFR** a_workshop, bool a_flag, std::uint8_t* a_status, std::uint32_t a_handle)
+		{
+			const bool result = g_lookup(a_workshop, a_flag, a_status, a_handle);
+			const bool found = result && a_workshop && *a_workshop;
+			if (found) {
+				REX::INFO("Scanner: the game opens its own workshop {:08X}", Engine::FormID(*a_workshop));
+				return result;
+			}
+			if (result) {
+				// No workshop, but an outpost beacon may be placed here.
+				if (!Settings::Get().enabled || !Settings::Get().replaceOutpostPlacement) {
+					REX::INFO("Scanner: outpost placement (the game's)");
+					return result;
+				}
+			} else if (!CanTakeOver(result, a_status)) {
+				REX::INFO("Scanner: the game refuses (status {})", a_status ? *a_status : 0xFF);
+				return result;
+			}
+			if (!a_workshop) {
+				return result;
+			}
+			auto* const workshop = ProvideWorkshop();
+			if (!workshop) {
+				return result;
+			}
+			*a_workshop = workshop;
+			if (a_status) {
+				*a_status = 0;
+			}
+			return true;
+		}
+
+		bool Patch(const GameID::CallSite& a_site, std::uintptr_t a_target, bool a_write, Lookup a_hook)
+		{
+			const auto  address = a_site.function.address() + a_site.offset;
+			const auto* bytes = reinterpret_cast<const std::uint8_t*>(address);
+			std::int32_t rel = 0;
+			std::memcpy(&rel, bytes + 1, sizeof(rel));
+			if (bytes[0] != 0xE8 || address + 5 + rel != a_target) {
+				REX::ERROR("The {} call (ID {} + {:#X}) is not the expected call to the scanner's workshop lookup",
+					a_site.name, a_site.function.id(), a_site.offset);
+				return false;
+			}
+			if (a_write) {
+				REL::GetTrampoline().write_call<5>(address, a_hook);
+			}
+			return true;
+		}
+	}
+
+	bool Install()
+	{
+		struct Site
+		{
+			const GameID::CallSite& site;
+			Lookup                  hook;
+		};
+		const Site sites[]{
+			{ GameID::kAvailabilityA, &Availability },
+			{ GameID::kAvailabilityB, &Availability },
+			{ GameID::kAvailabilityC, &Availability },
+			{ GameID::kButtonPressed, &ButtonPressed },
+			{ GameID::kScannerClosed, &ScannerClosed },
+		};
+
+		const auto target = GameID::ScannerWorkshopLookup.address();
+		for (const auto& s : sites) {
+			if (!Patch(s.site, target, false, s.hook)) {
+				return false;
+			}
+		}
+		g_lookup = reinterpret_cast<Lookup>(target);
+		for (const auto& s : sites) {
+			Patch(s.site, target, true, s.hook);
+		}
+		REX::INFO("Scanner hooks installed (5 calls)");
+		return true;
+	}
+
+	void CheckTemplate()
+	{
+		const auto id = Settings::Get().workshopTemplate;
+		auto* const form = Engine::LookupForm(id);
+		if (!form) {
+			REX::ERROR("iWorkshopTemplate {:08X}: no such form", id);
+		} else if (Engine::FormType(form) != GameID::kFormTypeActivator) {
+			REX::ERROR("iWorkshopTemplate {:08X}: form type {:#X}, not an activator", id, Engine::FormType(form));
+		} else {
+			REX::INFO("Workshop template: {:08X}", id);
+		}
+	}
+}

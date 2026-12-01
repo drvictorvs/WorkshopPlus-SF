@@ -1,0 +1,67 @@
+#pragma once
+
+// Thin wrappers around the engine functions in GameIDs.h. Game thread only.
+namespace WSA::Engine
+{
+	struct Vec3
+	{
+		float x{ 0.0F };
+		float y{ 0.0F };
+		float z{ 0.0F };
+	};
+	static_assert(sizeof(Vec3) == 12);
+
+	// Owning pointer to a reference: holds one reference count, released with TESForm::DecRefCount.
+	class RefPtr
+	{
+	public:
+		RefPtr() = default;
+		explicit RefPtr(RE::TESObjectREFR* a_ref) noexcept :
+			_ref(a_ref) {}
+		RefPtr(const RefPtr&) = delete;
+		RefPtr& operator=(const RefPtr&) = delete;
+		RefPtr(RefPtr&& a_rhs) noexcept :
+			_ref(std::exchange(a_rhs._ref, nullptr)) {}
+		RefPtr& operator=(RefPtr&& a_rhs) noexcept
+		{
+			if (this != &a_rhs) {
+				reset();
+				_ref = std::exchange(a_rhs._ref, nullptr);
+			}
+			return *this;
+		}
+		~RefPtr() { reset(); }
+
+		void                             reset() noexcept;
+		[[nodiscard]] RE::TESObjectREFR* get() const noexcept { return _ref; }
+		[[nodiscard]] explicit           operator bool() const noexcept { return _ref != nullptr; }
+
+	private:
+		RE::TESObjectREFR* _ref{ nullptr };
+	};
+
+	RE::TESObjectREFR* GetPlayer();
+	std::uint32_t      InvalidHandle();
+
+	// The live reference for a handle, or empty.
+	RefPtr FromHandle(std::uint32_t a_handle);
+
+	RE::TESForm*  LookupForm(std::uint32_t a_formID);
+	std::uint32_t FormID(const void* a_form);
+	std::uint8_t  FormType(const void* a_form);
+	RE::TESForm*  BaseObject(const RE::TESObjectREFR* a_ref);
+	Vec3          Position(const RE::TESObjectREFR* a_ref);
+	Vec3          Angle(const RE::TESObjectREFR* a_ref);
+	void*         ParentCell(const RE::TESObjectREFR* a_ref);
+	bool          IsInterior(const void* a_cell);
+
+	// Whether the reference has the Workshop keyword (what workshop mode requires).
+	bool HasWorkshopKeyword(const RE::TESObjectREFR* a_ref);
+
+	// Creates a reference to a_base at a_at's position, facing its way (upright), in its cell (what the console's
+	// placement commands do). Returns its handle, or the invalid handle.
+	std::uint32_t PlaceAt(RE::TESForm* a_base, const RE::TESObjectREFR* a_at);
+
+	// Moves a_ref to a_at's position, facing its way (upright), into a_at's cell.
+	void MoveToRef(RE::TESObjectREFR* a_ref, const RE::TESObjectREFR* a_at);
+}

@@ -1,0 +1,142 @@
+#include "Engine.h"
+
+#include "GameIDs.h"
+
+namespace WSA::Engine
+{
+	namespace
+	{
+		using namespace GameID;
+		using namespace GameID::Offset;
+
+		template <class T>
+		T& At(const void* a_base, std::size_t a_offset)
+		{
+			return *reinterpret_cast<T*>(reinterpret_cast<std::uintptr_t>(a_base) + a_offset);
+		}
+
+		// The cell and worldspace to place or move something into, from a reference that is there.
+		// As the console does: an interior passes its cell and no worldspace; outside, MoveTo gets the
+		// cell and its worldspace, CreateReference only the worldspace.
+		struct Where
+		{
+			void* cell{ nullptr };
+			void* worldSpace{ nullptr };
+		};
+
+		// Facing the same way as a_ref, upright (only its yaw).
+		Vec3 Upright(const RE::TESObjectREFR* a_ref)
+		{
+			return { 0.0F, 0.0F, Angle(a_ref).z };
+		}
+
+		Where WhereIs(const RE::TESObjectREFR* a_ref)
+		{
+			Where w;
+			w.cell = ParentCell(a_ref);
+			if (w.cell && !IsInterior(w.cell)) {
+				w.worldSpace = At<void*>(w.cell, CellWorldSpace);
+			}
+			return w;
+		}
+	}
+
+	void RefPtr::reset() noexcept
+	{
+		if (_ref) {
+			static REL::Relocation<std::uint64_t (*)(const RE::TESObjectREFR*)> decRef{ TESForm_DecRefCount };
+			decRef(_ref);
+			_ref = nullptr;
+		}
+	}
+
+	RE::TESObjectREFR* GetPlayer()
+	{
+		static REL::Relocation<RE::TESObjectREFR**> player{ PlayerSingleton };
+		return *player;
+	}
+
+	std::uint32_t InvalidHandle()
+	{
+		static REL::Relocation<std::uint32_t*> value{ InvalidRefHandle };
+		return *value;
+	}
+
+	RefPtr FromHandle(std::uint32_t a_handle)
+	{
+		if (a_handle == 0 || a_handle == InvalidHandle()) {
+			return {};
+		}
+		static REL::Relocation<void* (*)(RE::TESObjectREFR**, const std::uint32_t*)> getSmartPointer{ GetSmartPointer };
+		RE::TESObjectREFR* ref = nullptr;
+		getSmartPointer(&ref, &a_handle);
+		return RefPtr(ref);
+	}
+
+	RE::TESForm* LookupForm(std::uint32_t a_formID)
+	{
+		static REL::Relocation<RE::TESForm* (*)(std::uint32_t)> lookup{ LookupByID };
+		return lookup(a_formID);
+	}
+
+	std::uint32_t FormID(const void* a_form) { return At<std::uint32_t>(a_form, Offset::FormID); }
+	std::uint8_t  FormType(const void* a_form) { return At<std::uint8_t>(a_form, Offset::FormType); }
+	RE::TESForm*  BaseObject(const RE::TESObjectREFR* a_ref) { return At<RE::TESForm*>(a_ref, RefBaseObject); }
+	Vec3          Position(const RE::TESObjectREFR* a_ref) { return At<Vec3>(a_ref, RefPosition); }
+	Vec3          Angle(const RE::TESObjectREFR* a_ref) { return At<Vec3>(a_ref, RefAngle); }
+	void*         ParentCell(const RE::TESObjectREFR* a_ref) { return At<void*>(a_ref, RefParentCell); }
+	bool          IsInterior(const void* a_cell) { return (At<std::uint8_t>(a_cell, CellFlags) & 1) != 0; }
+
+	bool HasWorkshopKeyword(const RE::TESObjectREFR* a_ref)
+	{
+		static REL::Relocation<void**> keyword{ WorkshopKeyword };
+		if (!*keyword) {
+			return false;
+		}
+		static REL::Relocation<bool (*)(const RE::TESObjectREFR*, const void*)> hasKeyword{ HasKeyword };
+		return hasKeyword(a_ref, *keyword);
+	}
+
+	std::uint32_t PlaceAt(RE::TESForm* a_base, const RE::TESObjectREFR* a_at)
+	{
+		static REL::Relocation<void**> dataHandler{ DataHandlerSingleton };
+		static REL::Relocation<void*>  newRefrVtable{ NewRefrDataVtable };
+		if (!*dataHandler || !a_base || !a_at) {
+			return InvalidHandle();
+		}
+
+		// NEW_REFR_DATA, filled as the console fills it (everything else zero).
+		alignas(16) std::array<std::byte, NewRefrSize> data{};
+		const auto [cell, worldSpace] = WhereIs(a_at);
+		At<void*>(data.data(), 0) = newRefrVtable.get();
+		At<Vec3>(data.data(), NewRefrPosition) = Position(a_at);
+		At<Vec3>(data.data(), NewRefrAngle) = Upright(a_at);
+		At<float>(data.data(), NewRefrScale) = 1.0F;
+		At<RE::TESForm*>(data.data(), NewRefrObject) = a_base;
+		At<void*>(data.data(), NewRefrCell) = worldSpace ? nullptr : cell;
+		At<void*>(data.data(), NewRefrWorldSpace) = worldSpace;
+		At<std::uint8_t>(data.data(), NewRefrFlagA) = 1;
+		At<std::uint8_t>(data.data(), NewRefrFlagB) = 1;
+		At<std::uint32_t>(data.data(), NewRefrFlagC) = 1;
+
+		static REL::Relocation<std::uint32_t* (*)(void*, std::uint32_t*, void*)> create{ CreateReference };
+		std::uint32_t handle = InvalidHandle();
+		create(*dataHandler, &handle, data.data());
+		return handle;
+	}
+
+	void MoveToRef(RE::TESObjectREFR* a_ref, const RE::TESObjectREFR* a_at)
+	{
+		const auto [cell, worldSpace] = WhereIs(a_at);
+		if (!cell) {
+			return;
+		}
+		const auto handle = InvalidHandle();
+		const auto position = Position(a_at);
+		const auto angle = Upright(a_at);
+
+		using func_t = void (*)(RE::TESObjectREFR*, const std::uint32_t*, void*, void*, const Vec3*, const Vec3*);
+		static REL::Relocation<func_t> moveTo{ GameID::MoveTo };
+		moveTo(a_ref, &handle, cell, worldSpace, &position, &angle);
+	}
+}
