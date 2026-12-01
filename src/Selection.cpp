@@ -18,6 +18,8 @@ namespace WSA::Selection
 
 		Filter        g_filter{ nullptr };
 		RefTest       g_openableDoor{ nullptr };
+		using MenuFlags = std::uint32_t (*)(const std::uint32_t* a_handleA, const std::uint32_t* a_handleB);
+		MenuFlags     g_menuFlags{ nullptr };
 		ActionHandler g_actionHandler{ nullptr };
 		PostEdit      g_postEdit{ nullptr };
 
@@ -263,18 +265,44 @@ namespace WSA::Selection
 			return g_actionHandler(a_event);
 		}
 
-		// The menu offers "open" for doors that open in place, and "open" takes E. A door that is the
-		// workshop's item (one the plugin made selectable) is not openable to the menu, so E moves it.
+		// A door linked to a workshop (one the plugin made selectable, or one you built), with doors
+		// selectable.
+		bool MovableDoor(RE::TESObjectREFR* a_ref)
+		{
+			const auto& s = Settings::Get();
+			if (!a_ref || !s.selectAnyObject || !s.selectDoors) {
+				return false;
+			}
+			auto* const base = Engine::BaseObject(a_ref);
+			return base && Engine::FormType(base) == GameID::FormType::Door && Engine::OwningWorkshop(a_ref);
+		}
+
+		// The menu offers "open" for doors that open in place, and "open" takes E. A movable door is
+		// not openable to the menu (its action list and its label).
 		bool OpenableInMenu(RE::TESObjectREFR* a_ref)
 		{
 			const bool openable = g_openableDoor(a_ref);
 			LogMenuObject(a_ref, openable);
-			const auto& s = Settings::Get();
-			if (!openable || !a_ref || !s.selectAnyObject || !s.selectDoors) {
-				return openable;
+			return openable && !MovableDoor(a_ref);
+		}
+
+		// The menu's action list for the object you aim at. A movable door gets "move" (1), the action
+		// E sends for other objects the plugin made selectable, in place of "open".
+		std::uint32_t MenuActions(const std::uint32_t* a_handleA, const std::uint32_t* a_handleB)
+		{
+			auto flags = g_menuFlags(a_handleA, a_handleB);
+			if (!a_handleB) {
+				return flags;
 			}
-			static REL::Relocation<RefTest> isItem{ GameID::IsWorkshopItem };
-			return !isItem(a_ref);
+			const auto ref = Engine::FromHandle(*a_handleB);
+			if (!MovableDoor(ref.get())) {
+				return flags;
+			}
+			flags &= ~GameID::kActionOpen;
+			if ((flags & (GameID::kActionMove | GameID::kActionMoveItem | GameID::kActionMoveItemAlt)) == 0) {
+				flags |= GameID::kActionMove;
+			}
+			return flags;
 		}
 
 				bool OpenKeyHeld()
@@ -352,6 +380,14 @@ namespace WSA::Selection
 			REL::GetTrampoline().write_call<5>(Address(GameID::kMenuActions), &OpenableInMenu);
 			REL::GetTrampoline().write_call<5>(Address(GameID::kMenuLabel), &OpenableInMenu);
 			REX::INFO("Door menu hooks installed");
+
+			// Without these, a door has no "move" action unless the game gives it one.
+			if (IsCallTo(GameID::kMenuFlagsA, GameID::MenuActionFlags) && IsCallTo(GameID::kMenuFlagsB, GameID::MenuActionFlags)) {
+				g_menuFlags = reinterpret_cast<MenuFlags>(GameID::MenuActionFlags.address());
+				REL::GetTrampoline().write_call<5>(Address(GameID::kMenuFlagsA), &MenuActions);
+				REL::GetTrampoline().write_call<5>(Address(GameID::kMenuFlagsB), &MenuActions);
+				REX::INFO("Door move action hooks installed");
+			}
 
 			// Without this, doors can't be opened in workshop mode while they're selectable.
 			g_actionHandler = reinterpret_cast<ActionHandler>(GameID::MenuActionHandler.address());

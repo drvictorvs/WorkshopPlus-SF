@@ -114,6 +114,16 @@ namespace WSA::GameID
 	inline constexpr CallSite kMenuActions{ REL::ID(90236), 0x2CA, "workshop menu actions" };
 	inline constexpr CallSite kMenuLabel{ REL::ID(90242), 0x705, "workshop menu label" };
 
+	// std::uint32_t (const std::uint32_t* handleA, const std::uint32_t* handleB). The actions the
+	// workshop menu offers for the object you aim at (handleB), as flags; E sends the first that
+	// applies, "open" (0x1000) before "move" (1). Called from ID 90241 and ID 95866.
+	inline constexpr REL::ID   MenuActionFlags{ 90236 };
+	inline constexpr CallSite  kMenuFlagsA{ REL::ID(90241), 0x1E, "workshop menu action list" };
+	inline constexpr CallSite  kMenuFlagsB{ REL::ID(95866), 0x2C, "workshop menu action list (2)" };
+	inline constexpr std::uint32_t kActionMove = 0x1;
+	inline constexpr std::uint32_t kActionMoveItem = 0x100;     // for the workshop's own items
+	inline constexpr std::uint32_t kActionMoveItemAlt = 0x400;  // the same, another variant
+
 	// void (const MenuActionEvent*). The workshop menu's action handler: reads the action at
 	// Offset::MenuAction. 1, 0x100 and 0x400 ("move", E) end in a jump to PostEditItem; 0x1000
 	// ("open") posts ActivateItemEvent for the aimed-at object.
