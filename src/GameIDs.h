@@ -36,6 +36,16 @@ namespace WSA::GameID
 
 	inline constexpr std::uint8_t kStatusInVehicle = 5;
 
+	// std::uint8_t (bool a_flag). The scanner lookup's outpost test, made when it finds no workshop:
+	// 0 when an outpost beacon may be placed where the player is, else the refusal status above.
+	inline constexpr REL::ID OutpostStatus{ 73737 };
+
+	// TESObjectREFR* (TESObjectREFR*, bool). The spaceship a reference is in, or null.
+	inline constexpr REL::ID GetSpaceship{ 119881 };
+
+	// Starfield.esm's outpost beacon activator (OutpostBeaconActivator): real outposts are made from it.
+	inline constexpr std::uint32_t kOutpostBeaconActivator = 0x002C60E9;
+
 	// ---- Workshop mode ---------------------------------------------------------------------------
 
 	// The scanner then calls ID 121371 (void (TESObjectREFR* workshop, bool)), which queues

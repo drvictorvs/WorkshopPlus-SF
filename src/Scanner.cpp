@@ -15,13 +15,39 @@ namespace WSA::Scanner
 		// The workshop the plugin placed last, with one reference count on it while it may be in use.
 		Engine::RefPtr g_workshop;
 
+		// Whether the decorate key was held when the button was pressed (the game acts on the press
+		// when the scanner closes).
+		bool g_decorate{ false };
+
 		bool Debug() { return Settings::Get().debugLog; }
 
-		// The game refused (no workshop here, no outpost allowed); the plugin takes over unless the
-		// player is in a vehicle.
-		bool CanTakeOver(bool a_result, const std::uint8_t* a_status)
+		// The game would show a refusal (no workshop here, no outpost allowed). The plugin opens its
+		// workshop instead when asked to (the decorate key), or always when no key is set; never in a
+		// vehicle.
+		bool TakeOverRefusal(bool a_result, const std::uint8_t* a_status, bool a_decorate)
 		{
-			return !a_result && Settings::Get().enabled && (!a_status || *a_status != GameID::kStatusInVehicle);
+			const auto& s = Settings::Get();
+			return !a_result && s.enabled && (a_decorate || s.decorateKey == 0) &&
+			       (!a_status || *a_status != GameID::kStatusInVehicle);
+		}
+
+		RE::TESForm* Template();
+
+		// One of the workshops the plugin placed: a created reference of the template, outside a ship
+		// (ships' own decoration workshops use the same activator). Not recognised when the template is
+		// the outpost beacon, whose created references are real outposts.
+		bool IsPluginWorkshop(RE::TESObjectREFR* a_ref)
+		{
+			auto* const base = Template();
+			return a_ref && base && Engine::FormID(base) != GameID::kOutpostBeaconActivator && Engine::FormID(a_ref) >= 0xFF000000 &&
+			       Engine::BaseObject(a_ref) == base && !Engine::InShip(a_ref);
+		}
+
+		// Whether the game would let the player place an outpost here, leaving workshops aside.
+		bool OutpostMayGoHere(bool a_flag)
+		{
+			static REL::Relocation<std::uint8_t (*)(bool)> outpostStatus{ GameID::OutpostStatus };
+			return outpostStatus(a_flag) == 0;
 		}
 
 		RE::TESForm* Template()
@@ -68,11 +94,12 @@ namespace WSA::Scanner
 
 		// ---- The five call sites ------------------------------------------------------------------
 
-		// The scanner UI asking whether to offer the button.
+		// The scanner UI asking whether to offer the button: offered wherever the plugin could open its
+		// workshop (pressed without the decorate key, it still shows the game's refusal).
 		bool Availability(RE::TESObjectREFR** a_workshop, bool a_flag, std::uint8_t* a_status, std::uint32_t a_handle)
 		{
 			const bool result = g_lookup(a_workshop, a_flag, a_status, a_handle);
-			if (!CanTakeOver(result, a_status)) {
+			if (!TakeOverRefusal(result, a_status, true)) {
 				return result;
 			}
 			if (a_status) {
@@ -81,15 +108,17 @@ namespace WSA::Scanner
 			return true;
 		}
 
-		// The button was pressed: let the request through (the workshop is made when the scanner closes).
+		// The button was pressed: note the decorate key, and where the game refuses but the plugin takes
+		// over, let the request through (the workshop is made when the scanner closes).
 		bool ButtonPressed(RE::TESObjectREFR** a_workshop, bool a_flag, std::uint8_t* a_status, std::uint32_t a_handle)
 		{
 			const bool result = g_lookup(a_workshop, a_flag, a_status, a_handle);
+			g_decorate = Engine::KeyHeld(Settings::Get().decorateKey);
 			if (Debug()) {
-				REX::INFO("Outpost button: game {} (status {}, workshop {:08X})", result ? "allows" : "refuses",
-					a_status ? *a_status : 0xFF, a_workshop && *a_workshop ? Engine::FormID(*a_workshop) : 0);
+				REX::INFO("Outpost button{}: game {} (status {}, workshop {:08X})", g_decorate ? " with the decorate key" : "",
+					result ? "allows" : "refuses", a_status ? *a_status : 0xFF, a_workshop && *a_workshop ? Engine::FormID(*a_workshop) : 0);
 			}
-			if (!CanTakeOver(result, a_status)) {
+			if (!TakeOverRefusal(result, a_status, g_decorate)) {
 				return result;
 			}
 			if (a_status) {
@@ -101,22 +130,34 @@ namespace WSA::Scanner
 			return true;
 		}
 
-		// The scanner closed with the request: give the game a workshop to open where it has none.
+		// The scanner closed with the request: an outpost where one may go (unless decorating), the
+		// workshop there, or a new workshop from the plugin.
 		bool ScannerClosed(RE::TESObjectREFR** a_workshop, bool a_flag, std::uint8_t* a_status, std::uint32_t a_handle)
 		{
 			const bool result = g_lookup(a_workshop, a_flag, a_status, a_handle);
+			const bool decorate = std::exchange(g_decorate, false);
 			const bool found = result && a_workshop && *a_workshop;
 			if (found) {
+				// A workshop the plugin placed doesn't take the place of a new outpost.
+				if (!decorate && Settings::Get().enabled && IsPluginWorkshop(*a_workshop) && OutpostMayGoHere(a_flag)) {
+					REX::INFO("Scanner: an outpost may go here; outpost placement instead of the plugin's workshop {:08X}",
+						Engine::FormID(*a_workshop));
+					*a_workshop = nullptr;
+					if (a_status) {
+						*a_status = 0;
+					}
+					return true;
+				}
 				REX::INFO("Scanner: the game opens its own workshop {:08X}", Engine::FormID(*a_workshop));
 				return result;
 			}
 			if (result) {
 				// No workshop, but an outpost beacon may be placed here.
-				if (!Settings::Get().enabled || !Settings::Get().replaceOutpostPlacement) {
+				if (!decorate || !Settings::Get().enabled) {
 					REX::INFO("Scanner: outpost placement (the game's)");
 					return result;
 				}
-			} else if (!CanTakeOver(result, a_status)) {
+			} else if (!TakeOverRefusal(result, a_status, decorate)) {
 				REX::INFO("Scanner: the game refuses (status {})", a_status ? *a_status : 0xFF);
 				return result;
 			}

@@ -31,8 +31,7 @@ SFSE_PLUGIN_LOAD(const SFSE::LoadInterface* a_sfse)
 	if (settings.debugLog) {
 		REX::INFO("Detailed log on (bDebugLog = 1)");
 	}
-	REX::INFO("Workshop template {:08X}; replace outpost placement: {}", settings.workshopTemplate,
-		settings.replaceOutpostPlacement ? "yes" : "no");
+	REX::INFO("Workshop template {:08X}; decorate key {:#04X}", settings.workshopTemplate, settings.decorateKey);
 	REX::INFO("Selection: any object {}, loose items {}, statics {}, pack-ins {}, doors {}, load doors {}, open-door key {:#04X}, release unmoved {}",
 		settings.selectAnyObject, settings.selectLooseItems, settings.selectStatics, settings.selectPackIns, settings.selectDoors,
 		settings.selectLoadDoors, settings.openDoorKey, settings.releaseUnmoved);

@@ -9,7 +9,10 @@ namespace WSA
 		bool enabled{ true };
 
 		// Where the game would let you place an outpost beacon, use a workshop here instead.
-		bool replaceOutpostPlacement{ false };
+		// Hold this key (a Windows virtual-key code; 0x10 = Shift) with the scanner's outpost button to
+		// open a decorate workshop where you are instead of placing an outpost. 0: no key; the button
+		// opens a decorate workshop wherever the game would refuse an outpost.
+		std::uint32_t decorateKey{ 0x10 };
 
 		// The workshop activator placed where you open the workshop. Its keywords decide which build
 		// categories you get. Form IDs from Starfield.esm:

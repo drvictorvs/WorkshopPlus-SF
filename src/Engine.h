@@ -65,6 +65,12 @@ namespace WSA::Engine
 	// Whether a door leads to another place (has a linked teleport), as the pick filter decides it.
 	bool IsLoadDoor(const RE::TESObjectREFR* a_ref);
 
+	// Whether the reference is inside a spaceship.
+	bool InShip(RE::TESObjectREFR* a_ref);
+
+	// Whether the key (a Windows virtual-key code, below 0x100) is held now. False for 0.
+	bool KeyHeld(std::uint32_t a_key);
+
 	// The workshop a reference belongs to (linked under WorkshopItemKeyword), or null.
 	RE::TESObjectREFR* OwningWorkshop(const RE::TESObjectREFR* a_ref);
 

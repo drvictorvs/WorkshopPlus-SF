@@ -2,6 +2,9 @@
 
 #include "GameIDs.h"
 
+// GetAsyncKeyState (user32), imported the way CommonLib imports its Windows functions.
+REX_W32_IMPORT(std::int16_t, GetAsyncKeyState, std::int32_t);
+
 namespace WSA::Engine
 {
 	namespace
@@ -121,6 +124,17 @@ namespace WSA::Engine
 	{
 		auto* const teleport = FindExtra(a_ref, kExtraTeleport);
 		return teleport && At<void*>(teleport, TeleportData) != nullptr;
+	}
+
+	bool InShip(RE::TESObjectREFR* a_ref)
+	{
+		static REL::Relocation<RE::TESObjectREFR* (*)(RE::TESObjectREFR*, bool)> getSpaceship{ GameID::GetSpaceship };
+		return a_ref && getSpaceship(a_ref, true) != nullptr;
+	}
+
+	bool KeyHeld(std::uint32_t a_key)
+	{
+		return a_key != 0 && a_key < 0x100 && (W32_IMPL_GetAsyncKeyState(static_cast<std::int32_t>(a_key)) & 0x8000) != 0;
 	}
 
 	RE::TESObjectREFR* OwningWorkshop(const RE::TESObjectREFR* a_ref)

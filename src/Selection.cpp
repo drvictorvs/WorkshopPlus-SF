@@ -4,9 +4,6 @@
 #include "GameIDs.h"
 #include "Settings.h"
 
-// GetAsyncKeyState (user32), imported the way CommonLib imports its Windows functions.
-REX_W32_IMPORT(std::int16_t, GetAsyncKeyState, std::int32_t);
-
 namespace WSA::Selection
 {
 	namespace
@@ -307,8 +304,7 @@ namespace WSA::Selection
 
 				bool OpenKeyHeld()
 		{
-			const auto key = Settings::Get().openDoorKey;
-			return key != 0 && key < 0x100 && (W32_IMPL_GetAsyncKeyState(static_cast<std::int32_t>(key)) & 0x8000) != 0;
+			return Engine::KeyHeld(Settings::Get().openDoorKey);
 		}
 
 		// The menu's "move" action (E). With the open-door key held and a door aimed at, it runs the

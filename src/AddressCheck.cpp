@@ -123,6 +123,8 @@ namespace WSA::Address
 				{ GameID::GetLinkedRef.id(), "ExtraDataList linked ref" },
 				{ GameID::GetExtraData.id(), "ExtraDataList::GetByType" },
 				{ GameID::WorkshopItemKeyword.id(), "WorkshopItem keyword" },
+				{ GameID::OutpostStatus.id(), "scanner outpost test" },
+				{ GameID::GetSpaceship.id(), "TESObjectREFR::GetSpaceship" },
 				{ GameID::OpenableDoor.id(), "workshop openable door test" },
 				{ GameID::IsWorkshopItem.id(), "is workshop item" },
 				{ GameID::InItemTable.id(), "in workshop item table" },

@@ -1,8 +1,10 @@
 #pragma once
 
-// The hand scanner's outpost/build button, extended: where the game finds no workshop to open (and
-// would refuse, or with bReplaceOutpostPlacement would place an outpost beacon), the plugin puts a
-// workshop where the player stands and the game opens workshop mode on it.
+// The hand scanner's outpost button, extended. Alone, it does what the game does (an outpost where one
+// may go, else the workshop there, else the game's refusal), except that a workshop the plugin placed
+// never stops a new outpost. With the decorate key held, where the game has no workshop to open, the
+// plugin puts one where the player stands and the game opens workshop mode on it. With no decorate key
+// set, that happens wherever the game would refuse an outpost.
 namespace WSA::Scanner
 {
 	// Patches the five calls the scanner makes to its workshop lookup. Checks all five first; if any

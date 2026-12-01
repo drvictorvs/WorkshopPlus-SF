@@ -68,7 +68,7 @@ namespace WSA
 	{
 		const Option options[]{
 			{ "General", "bEnabled", Kind::Bool, &enabled },
-			{ "General", "bReplaceOutpostPlacement", Kind::Bool, &replaceOutpostPlacement },
+			{ "General", "iDecorateKey", Kind::Number, &decorateKey },
 			{ "General", "iWorkshopTemplate", Kind::Number, &workshopTemplate },
 			{ "General", "bDebugLog", Kind::Bool, &debugLog },
 			{ "Selection", "bSelectAnyObject", Kind::Bool, &selectAnyObject },
