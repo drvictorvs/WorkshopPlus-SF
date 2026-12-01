@@ -119,6 +119,10 @@ namespace WSA::GameID
 	// ("open") posts ActivateItemEvent for the aimed-at object.
 	inline constexpr REL::ID MenuActionHandler{ 96259 };
 	inline constexpr CallSite kMoveJump{ REL::ID(96259), 0x337, "workshop menu move action" };
+	// The two ways actions reach the handler: a call from ID 96258, and the jump in the menu's event
+	// sink thunk (ID 96291: add rcx, 0x10; jmp).
+	inline constexpr CallSite kActionCall{ REL::ID(96258), 0xC9, "workshop menu action call" };
+	inline constexpr CallSite kActionSinkJump{ REL::ID(96291), 0x4, "workshop menu action event" };
 	inline constexpr std::uint32_t kActionOpen = 0x1000;
 
 	// void (). Posts EditItemEvent for the aimed-at object if it's the workshop's item.

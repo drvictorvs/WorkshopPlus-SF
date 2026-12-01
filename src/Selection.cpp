@@ -13,7 +13,7 @@ namespace WSA::Selection
 	{
 		using Filter = bool (*)(void* a_unused, void* a_engine, RE::TESObjectREFR* a_ref, void* a_unused2);
 		using RefTest = bool (*)(RE::TESObjectREFR* a_ref);
-		using ActionHandler = void (*)(void* a_event);
+		using ActionHandler = std::uint64_t (*)(void* a_event);
 		using PostEdit = void (*)();
 
 		Filter        g_filter{ nullptr };
@@ -34,7 +34,7 @@ namespace WSA::Selection
 		std::uint32_t        g_calls{ 0 };
 
 		std::unordered_set<std::uint32_t> g_loggedRefusals;
-		std::unordered_set<std::uint32_t> g_loggedMenu;
+		std::unordered_map<std::uint32_t, std::uint32_t> g_menuStates;  // last logged state per object
 
 		std::uintptr_t Address(const GameID::CallSite& a_site)
 		{
@@ -185,17 +185,12 @@ namespace WSA::Selection
 			return base && Engine::FormType(base) == GameID::FormType::Door && !Engine::OwningWorkshop(a_ref);
 		}
 
-		// Debug log, once per object linked to a workshop that the menu shows: whether workshop mode
-		// lets you move it, and the parts of that test (see GameID::IsWorkshopItem).
+		// Debug log for an object linked to a workshop that the menu shows, each time the result
+		// changes: whether workshop mode lets you move it, and the parts of that test (see
+		// GameID::IsWorkshopItem).
 		void LogMenuObject(RE::TESObjectREFR* a_ref, bool a_openable)
 		{
 			if (!Debug() || !a_ref || !Engine::OwningWorkshop(a_ref)) {
-				return;
-			}
-			if (g_loggedMenu.size() > 512) {
-				g_loggedMenu.clear();
-			}
-			if (!g_loggedMenu.insert(Engine::FormID(a_ref)).second) {
 				return;
 			}
 			struct SnapState
@@ -219,11 +214,53 @@ namespace WSA::Selection
 			snapState(&state, a_ref);
 			SnapQuery q{};
 			query(&q, a_ref, nullptr);
+			const bool movable = isItem(a_ref);
+			const bool listed = inTable(a_ref);
+			const bool hasTemplate = snapTemplate(a_ref) != nullptr;
+			const bool hasBehavior = behavior(&q) != nullptr;
+			const std::uint32_t packed = (movable ? 1U : 0U) | (a_openable ? 2U : 0U) | (listed ? 4U : 0U) | (hasTemplate ? 8U : 0U) |
+			                             (hasBehavior ? 16U : 0U) | (static_cast<std::uint32_t>(state.state) << 8);
+
+			if (g_menuStates.size() > 512) {
+				g_menuStates.clear();
+			}
+			const auto id = Engine::FormID(a_ref);
+			if (const auto it = g_menuStates.find(id); it != g_menuStates.end() && it->second == packed) {
+				return;
+			}
+			g_menuStates[id] = packed;
+
 			auto* const base = Engine::BaseObject(a_ref);
 			REX::INFO("Menu: {:08X} (base {:08X}, type {:#04X}): movable {}, openable {}, in item table {}, snap state {} (parent {:08X}), snap template {}, snap behaviour {}",
-				Engine::FormID(a_ref), base ? Engine::FormID(base) : 0, base ? Engine::FormType(base) : 0, isItem(a_ref), a_openable,
-				inTable(a_ref), state.state, state.parent ? Engine::FormID(state.parent) : 0, snapTemplate(a_ref) != nullptr,
-				behavior(&q) != nullptr);
+				id, base ? Engine::FormID(base) : 0, base ? Engine::FormType(base) : 0, movable, a_openable, listed, state.state,
+				state.parent ? Engine::FormID(state.parent) : 0, hasTemplate, hasBehavior);
+		}
+
+		// Debug log of each action the workshop menu sends (E and the other buttons), with the object
+		// you aim at.
+		void LogAction(void* a_event)
+		{
+			if (!Debug() || !a_event) {
+				return;
+			}
+			static REL::Relocation<std::uint32_t*> pickHandle{ GameID::PickHandle };
+			static REL::Relocation<RefTest>        isItem{ GameID::IsWorkshopItem };
+			const auto action = *reinterpret_cast<const std::uint32_t*>(reinterpret_cast<std::uintptr_t>(a_event) + GameID::Offset::MenuAction);
+			const auto ref = Engine::FromHandle(*pickHandle);
+			if (!ref) {
+				REX::INFO("Action {:#x}: nothing aimed at", action);
+				return;
+			}
+			auto* const base = Engine::BaseObject(ref.get());
+			REX::INFO("Action {:#x} on {:08X} (base {:08X}, type {:#04X}): movable {}, openable door {}", action, Engine::FormID(ref.get()),
+				base ? Engine::FormID(base) : 0, base ? Engine::FormType(base) : 0, isItem(ref.get()),
+				g_openableDoor ? g_openableDoor(ref.get()) : false);
+		}
+
+		std::uint64_t ActionReceived(void* a_event)
+		{
+			LogAction(a_event);
+			return g_actionHandler(a_event);
 		}
 
 		// The menu offers "open" for doors that open in place, and "open" takes E. A door that is the
@@ -317,11 +354,19 @@ namespace WSA::Selection
 			REX::INFO("Door menu hooks installed");
 
 			// Without this, doors can't be opened in workshop mode while they're selectable.
+			g_actionHandler = reinterpret_cast<ActionHandler>(GameID::MenuActionHandler.address());
 			if (IsJumpTo(GameID::kMoveJump, GameID::PostEditItem)) {
-				g_actionHandler = reinterpret_cast<ActionHandler>(GameID::MenuActionHandler.address());
 				g_postEdit = reinterpret_cast<PostEdit>(GameID::PostEditItem.address());
 				REL::GetTrampoline().write_jmp<5>(Address(GameID::kMoveJump), &MovePressed);
 				REX::INFO("Open-door key hook installed");
+			}
+
+			// Only for the detailed log.
+			if (Settings::Get().debugLog && IsCallTo(GameID::kActionCall, GameID::MenuActionHandler) &&
+				IsJumpTo(GameID::kActionSinkJump, GameID::MenuActionHandler)) {
+				REL::GetTrampoline().write_call<5>(Address(GameID::kActionCall), &ActionReceived);
+				REL::GetTrampoline().write_jmp<5>(Address(GameID::kActionSinkJump), &ActionReceived);
+				REX::INFO("Action log hooks installed");
 			}
 		}
 		return true;

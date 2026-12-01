@@ -133,6 +133,8 @@ namespace WSA::Address
 				{ GameID::kMenuActions.function.id(), GameID::kMenuActions.name },
 				{ GameID::kMenuLabel.function.id(), GameID::kMenuLabel.name },
 				{ GameID::MenuActionHandler.id(), "workshop menu action handler" },
+				{ GameID::kActionCall.function.id(), GameID::kActionCall.name },
+				{ GameID::kActionSinkJump.function.id(), GameID::kActionSinkJump.name },
 				{ GameID::PostEditItem.id(), "post EditItemEvent" },
 				{ GameID::PickHandle.id(), "workshop pick handle" },
 			};
