@@ -110,7 +110,6 @@ namespace WSA::Address
 				{ GameID::DataHandlerSingleton.id(), "TESDataHandler singleton" },
 				{ GameID::CreateReference.id(), "create reference" },
 				{ GameID::NewRefrDataVtable.id(), "NEW_REFR_DATA vtable" },
-				{ GameID::MoveTo.id(), "TESObjectREFR::MoveTo" },
 				{ GameID::GetSmartPointer.id(), "GetSmartPointer" },
 				{ GameID::TESForm_DecRefCount.id(), "TESForm::DecRefCount" },
 				{ GameID::PlayerSingleton.id(), "PlayerCharacter singleton" },

@@ -25,6 +25,11 @@ namespace WSA
 		bool selectLooseItems{ true };
 		// Also plain statics. Walls, floors and other architecture are statics too.
 		bool selectStatics{ true };
+		// Also doors that open in place (not to another location).
+		bool selectDoors{ true };
+		// Also load doors (to another location). Moving one doesn't move where you arrive through
+		// the door on the other side.
+		bool selectLoadDoors{ false };
 		// Objects you only looked at stop being the workshop's when you look away.
 		bool releaseUnmoved{ true };
 

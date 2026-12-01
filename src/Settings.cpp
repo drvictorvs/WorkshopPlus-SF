@@ -74,6 +74,8 @@ namespace WSA
 			{ "Selection", "bSelectAnyObject", Kind::Bool, &selectAnyObject },
 			{ "Selection", "bSelectLooseItems", Kind::Bool, &selectLooseItems },
 			{ "Selection", "bSelectStatics", Kind::Bool, &selectStatics },
+			{ "Selection", "bSelectDoors", Kind::Bool, &selectDoors },
+			{ "Selection", "bSelectLoadDoors", Kind::Bool, &selectLoadDoors },
 			{ "Selection", "bReleaseUnmoved", Kind::Bool, &releaseUnmoved },
 		};
 

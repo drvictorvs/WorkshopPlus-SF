@@ -81,6 +81,10 @@ namespace WSA::GameID
 
 	inline constexpr std::uint8_t kExtraAliasInstanceArray = 0x80;  // quest aliases
 
+	// ExtraTeleport: a load door's link to its other side. The pick filter (in ID 73767) treats a door
+	// as a load door when it has one whose data (Offset::TeleportData) isn't null.
+	inline constexpr std::uint8_t kExtraTeleport = 0x29;
+
 	// ---- Forms -----------------------------------------------------------------------------------
 
 	// BGSKeyword* (global; the "Workshop" default object's form: WorkshopKeyword, 00054BA7).
@@ -104,10 +108,6 @@ namespace WSA::GameID
 
 	// NEW_REFR_DATA's vtable (RTTI .?AUNEW_REFR_DATA@@).
 	inline constexpr REL::ID NewRefrDataVtable{ 396343 };
-
-	// void (TESObjectREFR*, const ObjectRefHandle& target, TESObjectCELL*, TESWorldSpace*,
-	//       const NiPoint3& position, const NiPoint3& angle). The engine's MoveTo (as in DropOverhaul-SF).
-	inline constexpr REL::ID MoveTo{ 118176 };
 
 	// NiPointer<TESObjectREFR>& (NiPointer<TESObjectREFR>& out, const ObjectRefHandle& in).
 	// Same ID as CommonLibSF's BSPointerHandleManagerInterface::GetSmartPointer.
@@ -139,6 +139,9 @@ namespace WSA::GameID
 		inline constexpr std::size_t RefParentCell = 0xB0;  // TESObjectCELL*
 		inline constexpr std::size_t RefExtraData = 0xC8;   // ExtraDataList*
 
+		// ExtraTeleport
+		inline constexpr std::size_t TeleportData = 0x18;  // door teleport data*, null when unlinked
+
 		// Workshop engine data (passed to the pick filter): the workshop in use.
 		inline constexpr std::size_t EngineWorkshop = 0x608;  // TESObjectREFR*
 
@@ -166,6 +169,7 @@ namespace WSA::GameID
 		inline constexpr std::uint8_t Armor = 0x22;
 		inline constexpr std::uint8_t Book = 0x23;
 		inline constexpr std::uint8_t Container = 0x24;
+		inline constexpr std::uint8_t Door = 0x25;
 		inline constexpr std::uint8_t Light = 0x27;
 		inline constexpr std::uint8_t Misc = 0x28;
 		inline constexpr std::uint8_t Static = 0x29;

@@ -12,9 +12,7 @@ namespace WSA::Scanner
 
 		Lookup g_lookup{ nullptr };
 
-		// The workshop the plugin placed this session (one reference, moved to wherever it's needed),
-		// and one reference count on it while it may be in use.
-		std::uint32_t  g_workshopHandle{ 0 };
+		// The workshop the plugin placed last, with one reference count on it while it may be in use.
 		Engine::RefPtr g_workshop;
 
 		bool Debug() { return Settings::Get().debugLog; }
@@ -35,7 +33,8 @@ namespace WSA::Scanner
 			return form;
 		}
 
-		// The plugin's workshop, at the player. Null if it can't be made.
+		// A new workshop at the player, left there afterwards (the game finds it the next time you're in
+		// its area). Null if it can't be made.
 		RE::TESObjectREFR* ProvideWorkshop()
 		{
 			auto* const player = Engine::GetPlayer();
@@ -46,15 +45,6 @@ namespace WSA::Scanner
 			if (!base) {
 				REX::ERROR("iWorkshopTemplate {:08X} is not an activator; can't open a workshop here", Settings::Get().workshopTemplate);
 				return nullptr;
-			}
-
-			// Reuse this session's workshop if it still exists and has the same base.
-			if (auto ref = Engine::FromHandle(g_workshopHandle); ref && Engine::BaseObject(ref.get()) == base) {
-				Engine::MoveToRef(ref.get(), player);
-				const auto p = Engine::Position(ref.get());
-				REX::INFO("Moved the workshop {:08X} to the player ({:.1f}, {:.1f}, {:.1f})", Engine::FormID(ref.get()), p.x, p.y, p.z);
-				g_workshop = std::move(ref);
-				return g_workshop.get();
 			}
 
 			const auto handle = Engine::PlaceAt(base, player);
@@ -72,7 +62,6 @@ namespace WSA::Scanner
 			REX::INFO("Placed a workshop {:08X} (from {:08X}) at the player ({:.1f}, {:.1f}, {:.1f}), {}",
 				Engine::FormID(ref.get()), Engine::FormID(base), p.x, p.y, p.z,
 				Engine::IsInterior(Engine::ParentCell(ref.get())) ? "interior" : "exterior");
-			g_workshopHandle = handle;
 			g_workshop = std::move(ref);
 			return g_workshop.get();
 		}

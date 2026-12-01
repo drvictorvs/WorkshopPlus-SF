@@ -62,6 +62,9 @@ namespace WSA::Engine
 	bool IsDisabled(const RE::TESObjectREFR* a_ref);
 	bool HasExtra(const RE::TESObjectREFR* a_ref, std::uint8_t a_type);
 
+	// Whether a door leads to another place (has a linked teleport), as the pick filter decides it.
+	bool IsLoadDoor(const RE::TESObjectREFR* a_ref);
+
 	// The workshop a reference belongs to (linked under WorkshopItemKeyword), or null.
 	RE::TESObjectREFR* OwningWorkshop(const RE::TESObjectREFR* a_ref);
 
@@ -75,7 +78,4 @@ namespace WSA::Engine
 	// Creates a reference to a_base at a_at's position, facing its way (upright), in its cell (what the console's
 	// placement commands do). Returns its handle, or the invalid handle.
 	std::uint32_t PlaceAt(RE::TESForm* a_base, const RE::TESObjectREFR* a_at);
-
-	// Moves a_ref to a_at's position, facing its way (upright), into a_at's cell.
-	void MoveToRef(RE::TESObjectREFR* a_ref, const RE::TESObjectREFR* a_at);
 }

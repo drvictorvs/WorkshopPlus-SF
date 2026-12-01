@@ -15,9 +15,8 @@ namespace WSA::Engine
 			return *reinterpret_cast<T*>(reinterpret_cast<std::uintptr_t>(a_base) + a_offset);
 		}
 
-		// The cell and worldspace to place or move something into, from a reference that is there.
-		// As the console does: an interior passes its cell and no worldspace; outside, MoveTo gets the
-		// cell and its worldspace, CreateReference only the worldspace.
+		// The cell and worldspace to place something into, from a reference that is there. As the
+		// console does: an interior passes its cell and no worldspace; outside, only the worldspace.
 		struct Where
 		{
 			void* cell{ nullptr };
@@ -100,14 +99,28 @@ namespace WSA::Engine
 	bool IsDeleted(const RE::TESObjectREFR* a_ref) { return ((At<std::uint32_t>(a_ref, FormFlags) >> 5) & 1) != 0; }
 	bool IsDisabled(const RE::TESObjectREFR* a_ref) { return (At<std::uint16_t>(a_ref, InGameFlags) & 1) != 0; }
 
+	namespace
+	{
+		void* FindExtra(const RE::TESObjectREFR* a_ref, std::uint8_t a_type)
+		{
+			auto* const extra = At<void*>(a_ref, RefExtraData);
+			if (!extra) {
+				return nullptr;
+			}
+			static REL::Relocation<void* (*)(void*, std::uint8_t)> getExtra{ GetExtraData };
+			return getExtra(extra, a_type);
+		}
+	}
+
 	bool HasExtra(const RE::TESObjectREFR* a_ref, std::uint8_t a_type)
 	{
-		auto* const extra = At<void*>(a_ref, RefExtraData);
-		if (!extra) {
-			return false;
-		}
-		static REL::Relocation<void* (*)(void*, std::uint8_t)> getExtra{ GetExtraData };
-		return getExtra(extra, a_type) != nullptr;
+		return FindExtra(a_ref, a_type) != nullptr;
+	}
+
+	bool IsLoadDoor(const RE::TESObjectREFR* a_ref)
+	{
+		auto* const teleport = FindExtra(a_ref, kExtraTeleport);
+		return teleport && At<void*>(teleport, TeleportData) != nullptr;
 	}
 
 	RE::TESObjectREFR* OwningWorkshop(const RE::TESObjectREFR* a_ref)
@@ -166,20 +179,5 @@ namespace WSA::Engine
 		std::uint32_t handle = InvalidHandle();
 		create(*dataHandler, &handle, data.data());
 		return handle;
-	}
-
-	void MoveToRef(RE::TESObjectREFR* a_ref, const RE::TESObjectREFR* a_at)
-	{
-		const auto [cell, worldSpace] = WhereIs(a_at);
-		if (!cell) {
-			return;
-		}
-		const auto handle = InvalidHandle();
-		const auto position = Position(a_at);
-		const auto angle = Upright(a_at);
-
-		using func_t = void (*)(RE::TESObjectREFR*, const std::uint32_t*, void*, void*, const Vec3*, const Vec3*);
-		static REL::Relocation<func_t> moveTo{ GameID::MoveTo };
-		moveTo(a_ref, &handle, cell, worldSpace, &position, &angle);
 	}
 }

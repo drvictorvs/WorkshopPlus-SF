@@ -53,6 +53,8 @@ namespace WSA::Selection
 				return s.selectLooseItems;
 			case T::Static:
 				return s.selectStatics;
+			case T::Door:
+				return s.selectDoors;
 			default:
 				return false;
 			}
@@ -70,6 +72,9 @@ namespace WSA::Selection
 			auto* const base = Engine::BaseObject(a_ref);
 			if (!base || !AllowedType(Engine::FormType(base))) {
 				return "kind of object";
+			}
+			if (Engine::FormType(base) == GameID::FormType::Door && !Settings::Get().selectLoadDoors && Engine::IsLoadDoor(a_ref)) {
+				return "load door";
 			}
 			if (Engine::HasExtra(a_ref, GameID::kExtraAliasInstanceArray)) {
 				return "used by a quest";
@@ -137,6 +142,14 @@ namespace WSA::Selection
 			}
 		}
 
+		// The filter also accepts doors that aren't the workshop's (so you can open them in workshop
+		// mode), but only the workshop's items can be moved.
+		bool OpenableOnly(RE::TESObjectREFR* a_ref)
+		{
+			auto* const base = Engine::BaseObject(a_ref);
+			return base && Engine::FormType(base) == GameID::FormType::Door && !Engine::OwningWorkshop(a_ref);
+		}
+
 		bool PickFilter(void* a_unused, void* a_engine, RE::TESObjectREFR* a_ref, void* a_unused2)
 		{
 			bool accepted = g_filter(a_unused, a_engine, a_ref, a_unused2);
@@ -145,7 +158,7 @@ namespace WSA::Selection
 				return accepted;
 			}
 
-			if (!accepted && Settings::Get().selectAnyObject) {
+			if ((!accepted || OpenableOnly(a_ref)) && Settings::Get().selectAnyObject) {
 				if (const auto* why = Refusal(a_ref, workshop)) {
 					LogRefusal(a_ref, why);
 				} else {
