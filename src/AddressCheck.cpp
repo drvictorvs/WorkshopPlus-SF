@@ -123,6 +123,10 @@ namespace WSA::Address
 				{ GameID::GetLinkedRef.id(), "ExtraDataList linked ref" },
 				{ GameID::GetExtraData.id(), "ExtraDataList::GetByType" },
 				{ GameID::WorkshopItemKeyword.id(), "WorkshopItem keyword" },
+				{ GameID::OpenableDoor.id(), "workshop openable door test" },
+				{ GameID::IsWorkshopItem.id(), "is workshop item" },
+				{ GameID::kMenuActions.function.id(), GameID::kMenuActions.name },
+				{ GameID::kMenuLabel.function.id(), GameID::kMenuLabel.name },
 			};
 			bool all = true;
 			for (const auto& need : needs) {

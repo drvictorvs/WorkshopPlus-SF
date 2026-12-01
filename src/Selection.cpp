@@ -9,8 +9,10 @@ namespace WSA::Selection
 	namespace
 	{
 		using Filter = bool (*)(void* a_unused, void* a_engine, RE::TESObjectREFR* a_ref, void* a_unused2);
+		using RefTest = bool (*)(RE::TESObjectREFR* a_ref);
 
-		Filter g_filter{ nullptr };
+		Filter  g_filter{ nullptr };
+		RefTest g_openableDoor{ nullptr };
 
 		// Objects the plugin made a workshop's items, not moved yet: released when you look away.
 		struct Adopted
@@ -25,6 +27,26 @@ namespace WSA::Selection
 		std::uint32_t        g_calls{ 0 };
 
 		std::unordered_set<std::uint32_t> g_loggedRefusals;
+
+		std::uintptr_t Address(const GameID::CallSite& a_site)
+		{
+			return a_site.function.address() + a_site.offset;
+		}
+
+		// Whether the call site is still a direct call to a_target (checked before patching it).
+		bool IsCallTo(const GameID::CallSite& a_site, const REL::ID& a_target)
+		{
+			const auto  address = Address(a_site);
+			const auto* bytes = reinterpret_cast<const std::uint8_t*>(address);
+			std::int32_t rel = 0;
+			std::memcpy(&rel, bytes + 1, sizeof(rel));
+			if (bytes[0] != 0xE8 || address + 5 + rel != a_target.address()) {
+				REX::ERROR("The {} call (ID {} + {:#X}) is not the expected call (ID {})", a_site.name, a_site.function.id(), a_site.offset,
+					a_target.id());
+				return false;
+			}
+			return true;
+		}
 
 		bool Debug() { return Settings::Get().debugLog; }
 
@@ -150,7 +172,20 @@ namespace WSA::Selection
 			return base && Engine::FormType(base) == GameID::FormType::Door && !Engine::OwningWorkshop(a_ref);
 		}
 
-		bool PickFilter(void* a_unused, void* a_engine, RE::TESObjectREFR* a_ref, void* a_unused2)
+		// The menu offers "open" for doors that open in place, and "open" takes E. A door that is the
+		// workshop's item (one the plugin made selectable) is not openable to the menu, so E moves it.
+		bool OpenableInMenu(RE::TESObjectREFR* a_ref)
+		{
+			const bool openable = g_openableDoor(a_ref);
+			const auto& s = Settings::Get();
+			if (!openable || !a_ref || !s.selectAnyObject || !s.selectDoors) {
+				return openable;
+			}
+			static REL::Relocation<RefTest> isItem{ GameID::IsWorkshopItem };
+			return !isItem(a_ref);
+		}
+
+				bool PickFilter(void* a_unused, void* a_engine, RE::TESObjectREFR* a_ref, void* a_unused2)
 		{
 			bool accepted = g_filter(a_unused, a_engine, a_ref, a_unused2);
 			auto* const workshop = a_engine ? EngineWorkshop(a_engine) : nullptr;
@@ -187,20 +222,20 @@ namespace WSA::Selection
 
 	bool Install()
 	{
-		const auto& site = GameID::kPickFilter;
-		const auto  address = site.function.address() + site.offset;
-		const auto  target = GameID::PickFilter.address();
-		const auto* bytes = reinterpret_cast<const std::uint8_t*>(address);
-		std::int32_t rel = 0;
-		std::memcpy(&rel, bytes + 1, sizeof(rel));
-		if (bytes[0] != 0xE8 || address + 5 + rel != target) {
-			REX::ERROR("The {} call (ID {} + {:#X}) is not the expected call (ID {})", site.name, site.function.id(), site.offset,
-				GameID::PickFilter.id());
+		if (!IsCallTo(GameID::kPickFilter, GameID::PickFilter)) {
 			return false;
 		}
-		g_filter = reinterpret_cast<Filter>(target);
-		REL::GetTrampoline().write_call<5>(address, &PickFilter);
+		g_filter = reinterpret_cast<Filter>(GameID::PickFilter.address());
+		REL::GetTrampoline().write_call<5>(Address(GameID::kPickFilter), &PickFilter);
 		REX::INFO("Selection hook installed");
+
+		// Without these, doors can still be picked, but E opens them.
+		if (IsCallTo(GameID::kMenuActions, GameID::OpenableDoor) && IsCallTo(GameID::kMenuLabel, GameID::OpenableDoor)) {
+			g_openableDoor = reinterpret_cast<RefTest>(GameID::OpenableDoor.address());
+			REL::GetTrampoline().write_call<5>(Address(GameID::kMenuActions), &OpenableInMenu);
+			REL::GetTrampoline().write_call<5>(Address(GameID::kMenuLabel), &OpenableInMenu);
+			REX::INFO("Door menu hooks installed");
+		}
 		return true;
 	}
 }

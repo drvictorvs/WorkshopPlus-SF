@@ -85,6 +85,20 @@ namespace WSA::GameID
 	// as a load door when it has one whose data (Offset::TeleportData) isn't null.
 	inline constexpr std::uint8_t kExtraTeleport = 0x29;
 
+	// bool (TESObjectREFR*). "A door that opens in place" (no linked teleport, or a keyword): the
+	// pick filter accepts these so you can open them, and the workshop menu then offers "open",
+	// which takes E from "move".
+	inline constexpr REL::ID OpenableDoor{ 73767 };
+
+	// bool (TESObjectREFR*). Whether workshop mode treats the reference as the workshop's item (in its
+	// item table); what gives the menu its "move" action.
+	inline constexpr REL::ID IsWorkshopItem{ 121749 };
+
+	// The workshop menu's calls to OpenableDoor for the object you aim at: the list of its actions
+	// (adds "open", action 0x1000) and its label.
+	inline constexpr CallSite kMenuActions{ REL::ID(90236), 0x2CA, "workshop menu actions" };
+	inline constexpr CallSite kMenuLabel{ REL::ID(90242), 0x705, "workshop menu label" };
+
 	// ---- Forms -----------------------------------------------------------------------------------
 
 	// BGSKeyword* (global; the "Workshop" default object's form: WorkshopKeyword, 00054BA7).

@@ -18,7 +18,7 @@ namespace
 
 SFSE_PLUGIN_LOAD(const SFSE::LoadInterface* a_sfse)
 {
-	// Each patched call takes 14 bytes of trampoline (6 calls).
+	// Each patched call takes 14 bytes of trampoline (8 calls).
 	SFSE::Init(a_sfse, { .trampoline = true, .trampolineSize = 128 });
 
 	REX::INFO("{} {} loading", SFSE::GetPluginName(), SFSE::GetPluginVersion().string());
