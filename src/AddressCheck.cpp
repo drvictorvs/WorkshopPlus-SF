@@ -127,6 +127,9 @@ namespace WSA::Address
 				{ GameID::IsWorkshopItem.id(), "is workshop item" },
 				{ GameID::kMenuActions.function.id(), GameID::kMenuActions.name },
 				{ GameID::kMenuLabel.function.id(), GameID::kMenuLabel.name },
+				{ GameID::MenuActionHandler.id(), "workshop menu action handler" },
+				{ GameID::PostEditItem.id(), "post EditItemEvent" },
+				{ GameID::PickHandle.id(), "workshop pick handle" },
 			};
 			bool all = true;
 			for (const auto& need : needs) {

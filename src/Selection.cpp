@@ -4,15 +4,22 @@
 #include "GameIDs.h"
 #include "Settings.h"
 
+// GetAsyncKeyState (user32), imported the way CommonLib imports its Windows functions.
+REX_W32_IMPORT(std::int16_t, GetAsyncKeyState, std::int32_t);
+
 namespace WSA::Selection
 {
 	namespace
 	{
 		using Filter = bool (*)(void* a_unused, void* a_engine, RE::TESObjectREFR* a_ref, void* a_unused2);
 		using RefTest = bool (*)(RE::TESObjectREFR* a_ref);
+		using ActionHandler = void (*)(void* a_event);
+		using PostEdit = void (*)();
 
-		Filter  g_filter{ nullptr };
-		RefTest g_openableDoor{ nullptr };
+		Filter        g_filter{ nullptr };
+		RefTest       g_openableDoor{ nullptr };
+		ActionHandler g_actionHandler{ nullptr };
+		PostEdit      g_postEdit{ nullptr };
 
 		// Objects the plugin made a workshop's items, not moved yet: released when you look away.
 		struct Adopted
@@ -33,20 +40,23 @@ namespace WSA::Selection
 			return a_site.function.address() + a_site.offset;
 		}
 
-		// Whether the call site is still a direct call to a_target (checked before patching it).
-		bool IsCallTo(const GameID::CallSite& a_site, const REL::ID& a_target)
+		// Whether the site is still a direct call (E8) or jump (E9) to a_target (checked before patching it).
+		bool IsBranchTo(const GameID::CallSite& a_site, const REL::ID& a_target, std::uint8_t a_opcode)
 		{
 			const auto  address = Address(a_site);
 			const auto* bytes = reinterpret_cast<const std::uint8_t*>(address);
 			std::int32_t rel = 0;
 			std::memcpy(&rel, bytes + 1, sizeof(rel));
-			if (bytes[0] != 0xE8 || address + 5 + rel != a_target.address()) {
-				REX::ERROR("The {} call (ID {} + {:#X}) is not the expected call (ID {})", a_site.name, a_site.function.id(), a_site.offset,
-					a_target.id());
+			if (bytes[0] != a_opcode || address + 5 + rel != a_target.address()) {
+				REX::ERROR("The {} {} (ID {} + {:#X}) is not the expected one (to ID {})", a_site.name, a_opcode == 0xE8 ? "call" : "jump",
+					a_site.function.id(), a_site.offset, a_target.id());
 				return false;
 			}
 			return true;
 		}
+
+		bool IsCallTo(const GameID::CallSite& a_site, const REL::ID& a_target) { return IsBranchTo(a_site, a_target, 0xE8); }
+		bool IsJumpTo(const GameID::CallSite& a_site, const REL::ID& a_target) { return IsBranchTo(a_site, a_target, 0xE9); }
 
 		bool Debug() { return Settings::Get().debugLog; }
 
@@ -185,7 +195,32 @@ namespace WSA::Selection
 			return !isItem(a_ref);
 		}
 
-				bool PickFilter(void* a_unused, void* a_engine, RE::TESObjectREFR* a_ref, void* a_unused2)
+				bool OpenKeyHeld()
+		{
+			const auto key = Settings::Get().openDoorKey;
+			return key != 0 && key < 0x100 && (W32_IMPL_GetAsyncKeyState(static_cast<std::int32_t>(key)) & 0x8000) != 0;
+		}
+
+		// The menu's "move" action (E). With the open-door key held and a door aimed at, it runs the
+		// menu's "open" action instead.
+		void MovePressed(void* a_event)
+		{
+			if (a_event && OpenKeyHeld()) {
+				static REL::Relocation<std::uint32_t*> pickHandle{ GameID::PickHandle };
+				const auto ref = Engine::FromHandle(*pickHandle);
+				if (ref && g_openableDoor(ref.get())) {
+					auto&      action = *reinterpret_cast<std::uint32_t*>(reinterpret_cast<std::uintptr_t>(a_event) + GameID::Offset::MenuAction);
+					const auto move = action;
+					action = GameID::kActionOpen;
+					g_actionHandler(a_event);
+					action = move;
+					return;
+				}
+			}
+			g_postEdit();
+		}
+
+		bool PickFilter(void* a_unused, void* a_engine, RE::TESObjectREFR* a_ref, void* a_unused2)
 		{
 			bool accepted = g_filter(a_unused, a_engine, a_ref, a_unused2);
 			auto* const workshop = a_engine ? EngineWorkshop(a_engine) : nullptr;
@@ -235,6 +270,14 @@ namespace WSA::Selection
 			REL::GetTrampoline().write_call<5>(Address(GameID::kMenuActions), &OpenableInMenu);
 			REL::GetTrampoline().write_call<5>(Address(GameID::kMenuLabel), &OpenableInMenu);
 			REX::INFO("Door menu hooks installed");
+
+			// Without this, doors can't be opened in workshop mode while they're selectable.
+			if (IsJumpTo(GameID::kMoveJump, GameID::PostEditItem)) {
+				g_actionHandler = reinterpret_cast<ActionHandler>(GameID::MenuActionHandler.address());
+				g_postEdit = reinterpret_cast<PostEdit>(GameID::PostEditItem.address());
+				REL::GetTrampoline().write_jmp<5>(Address(GameID::kMoveJump), &MovePressed);
+				REX::INFO("Open-door key hook installed");
+			}
 		}
 		return true;
 	}

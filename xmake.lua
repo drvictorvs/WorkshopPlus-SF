@@ -2,7 +2,7 @@
 set_xmakever("3.0.0")
 
 set_project("WorkshopPlusSF")
-set_version("0.3.1")
+set_version("0.3.2")
 set_license("GPL-3.0")
 
 set_arch("x64")
@@ -29,6 +29,9 @@ target("WorkshopPlusSF", function()
     set_pcxxheader("src/PCH.h")
     -- Record only the PDB's file name in the DLL, not the build machine's path.
     add_ldflags("/PDBALTPATH:%_PDB%", { force = true })
+
+    -- GetAsyncKeyState, for the open-door key.
+    add_syslinks("user32")
 
     add_installfiles("dist/Data/SFSE/Plugins/WorkshopPlusSF.ini", { prefixdir = "SFSE/Plugins" })
 

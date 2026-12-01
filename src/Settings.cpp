@@ -7,7 +7,7 @@ namespace WSA
 		enum class Kind
 		{
 			Bool,
-			FormID
+			Number
 		};
 
 		struct Option
@@ -57,7 +57,7 @@ namespace WSA
 			case Kind::Bool:
 				*static_cast<bool*>(a_opt.target) = *v != 0;
 				break;
-			case Kind::FormID:
+			case Kind::Number:
 				*static_cast<std::uint32_t*>(a_opt.target) = static_cast<std::uint32_t>(*v);
 				break;
 			}
@@ -69,13 +69,14 @@ namespace WSA
 		const Option options[]{
 			{ "General", "bEnabled", Kind::Bool, &enabled },
 			{ "General", "bReplaceOutpostPlacement", Kind::Bool, &replaceOutpostPlacement },
-			{ "General", "iWorkshopTemplate", Kind::FormID, &workshopTemplate },
+			{ "General", "iWorkshopTemplate", Kind::Number, &workshopTemplate },
 			{ "General", "bDebugLog", Kind::Bool, &debugLog },
 			{ "Selection", "bSelectAnyObject", Kind::Bool, &selectAnyObject },
 			{ "Selection", "bSelectLooseItems", Kind::Bool, &selectLooseItems },
 			{ "Selection", "bSelectStatics", Kind::Bool, &selectStatics },
 			{ "Selection", "bSelectDoors", Kind::Bool, &selectDoors },
 			{ "Selection", "bSelectLoadDoors", Kind::Bool, &selectLoadDoors },
+			{ "Selection", "iOpenDoorKey", Kind::Number, &openDoorKey },
 			{ "Selection", "bReleaseUnmoved", Kind::Bool, &releaseUnmoved },
 		};
 

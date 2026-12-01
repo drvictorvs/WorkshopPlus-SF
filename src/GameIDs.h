@@ -99,6 +99,19 @@ namespace WSA::GameID
 	inline constexpr CallSite kMenuActions{ REL::ID(90236), 0x2CA, "workshop menu actions" };
 	inline constexpr CallSite kMenuLabel{ REL::ID(90242), 0x705, "workshop menu label" };
 
+	// void (const MenuActionEvent*). The workshop menu's action handler: reads the action at
+	// Offset::MenuAction. 1, 0x100 and 0x400 ("move", E) end in a jump to PostEditItem; 0x1000
+	// ("open") posts ActivateItemEvent for the aimed-at object.
+	inline constexpr REL::ID MenuActionHandler{ 96259 };
+	inline constexpr CallSite kMoveJump{ REL::ID(96259), 0x337, "workshop menu move action" };
+	inline constexpr std::uint32_t kActionOpen = 0x1000;
+
+	// void (). Posts EditItemEvent for the aimed-at object if it's the workshop's item.
+	inline constexpr REL::ID PostEditItem{ 121800 };
+
+	// std::uint32_t (global): the handle of the object you aim at in workshop mode.
+	inline constexpr REL::ID PickHandle{ 928943 };
+
 	// ---- Forms -----------------------------------------------------------------------------------
 
 	// BGSKeyword* (global; the "Workshop" default object's form: WorkshopKeyword, 00054BA7).
@@ -152,6 +165,9 @@ namespace WSA::GameID
 		inline constexpr std::size_t RefBaseObject = 0x98;  // TESBoundObject*
 		inline constexpr std::size_t RefParentCell = 0xB0;  // TESObjectCELL*
 		inline constexpr std::size_t RefExtraData = 0xC8;   // ExtraDataList*
+
+		// The workshop menu's action event
+		inline constexpr std::size_t MenuAction = 0x8;  // std::uint32_t
 
 		// ExtraTeleport
 		inline constexpr std::size_t TeleportData = 0x18;  // door teleport data*, null when unlinked

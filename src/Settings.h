@@ -31,6 +31,9 @@ namespace WSA
 		// Also load doors (to another location). Moving one doesn't move where you arrive through
 		// the door on the other side.
 		bool selectLoadDoors{ false };
+		// Hold this key (a Windows virtual-key code; 0x10 = Shift) and press E to open a door in
+		// workshop mode instead of moving it. 0: no key.
+		std::uint32_t openDoorKey{ 0x10 };
 		// Objects you only looked at stop being the workshop's when you look away.
 		bool releaseUnmoved{ true };
 
