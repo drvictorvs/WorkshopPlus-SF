@@ -33,8 +33,8 @@ SFSE_PLUGIN_LOAD(const SFSE::LoadInterface* a_sfse)
 	}
 	REX::INFO("Workshop template {:08X}; replace outpost placement: {}", settings.workshopTemplate,
 		settings.replaceOutpostPlacement ? "yes" : "no");
-	REX::INFO("Selection: any object {}, loose items {}, statics {}, doors {}, load doors {}, open-door key {:#04X}, release unmoved {}",
-		settings.selectAnyObject, settings.selectLooseItems, settings.selectStatics, settings.selectDoors,
+	REX::INFO("Selection: any object {}, loose items {}, statics {}, pack-ins {}, doors {}, load doors {}, open-door key {:#04X}, release unmoved {}",
+		settings.selectAnyObject, settings.selectLooseItems, settings.selectStatics, settings.selectPackIns, settings.selectDoors,
 		settings.selectLoadDoors, settings.openDoorKey, settings.releaseUnmoved);
 
 	// Check every Address Library ID up front, so a missing one leaves the game untouched instead of

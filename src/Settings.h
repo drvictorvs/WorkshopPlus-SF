@@ -25,6 +25,8 @@ namespace WSA
 		bool selectLooseItems{ true };
 		// Also plain statics. Walls, floors and other architecture are statics too.
 		bool selectStatics{ true };
+		// Also pack-ins (PKIN: prefab groups of objects placed as one).
+		bool selectPackIns{ true };
 		// Also doors that open in place (not to another location). In workshop mode, E then moves them
 		// instead of opening them.
 		bool selectDoors{ true };

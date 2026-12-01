@@ -74,6 +74,7 @@ namespace WSA
 			{ "Selection", "bSelectAnyObject", Kind::Bool, &selectAnyObject },
 			{ "Selection", "bSelectLooseItems", Kind::Bool, &selectLooseItems },
 			{ "Selection", "bSelectStatics", Kind::Bool, &selectStatics },
+			{ "Selection", "bSelectPackIns", Kind::Bool, &selectPackIns },
 			{ "Selection", "bSelectDoors", Kind::Bool, &selectDoors },
 			{ "Selection", "bSelectLoadDoors", Kind::Bool, &selectLoadDoors },
 			{ "Selection", "iOpenDoorKey", Kind::Number, &openDoorKey },

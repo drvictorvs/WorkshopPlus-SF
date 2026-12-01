@@ -34,6 +34,7 @@ namespace WSA::Selection
 		std::uint32_t        g_calls{ 0 };
 
 		std::unordered_set<std::uint32_t> g_loggedRefusals;
+		std::unordered_set<std::uint32_t> g_loggedMenu;
 
 		std::uintptr_t Address(const GameID::CallSite& a_site)
 		{
@@ -85,6 +86,8 @@ namespace WSA::Selection
 				return s.selectLooseItems;
 			case T::Static:
 				return s.selectStatics;
+			case T::PackIn:
+				return s.selectPackIns;
 			case T::Door:
 				return s.selectDoors;
 			default:
@@ -182,11 +185,53 @@ namespace WSA::Selection
 			return base && Engine::FormType(base) == GameID::FormType::Door && !Engine::OwningWorkshop(a_ref);
 		}
 
+		// Debug log, once per object linked to a workshop that the menu shows: whether workshop mode
+		// lets you move it, and the parts of that test (see GameID::IsWorkshopItem).
+		void LogMenuObject(RE::TESObjectREFR* a_ref, bool a_openable)
+		{
+			if (!Debug() || !a_ref || !Engine::OwningWorkshop(a_ref)) {
+				return;
+			}
+			if (g_loggedMenu.size() > 512) {
+				g_loggedMenu.clear();
+			}
+			if (!g_loggedMenu.insert(Engine::FormID(a_ref)).second) {
+				return;
+			}
+			struct SnapState
+			{
+				RE::TESObjectREFR* parent;
+				std::uint8_t       state;
+				std::uint8_t       pad[7];
+			};
+			struct SnapQuery
+			{
+				alignas(16) std::byte data[0x80];
+			};
+			static REL::Relocation<RefTest>                                                        isItem{ GameID::IsWorkshopItem };
+			static REL::Relocation<RefTest>                                                        inTable{ GameID::InItemTable };
+			static REL::Relocation<SnapState* (*)(SnapState*, RE::TESObjectREFR*)>                 snapState{ GameID::SnapState };
+			static REL::Relocation<SnapQuery* (*)(SnapQuery*, RE::TESObjectREFR*, RE::TESObjectREFR*)> query{ GameID::SnapBehaviorQuery };
+			static REL::Relocation<void* (*)(SnapQuery*)>                                           behavior{ GameID::SnapBehavior };
+			static REL::Relocation<void* (*)(RE::TESObjectREFR*)>                                   snapTemplate{ GameID::SnapTemplate };
+
+			SnapState state{};
+			snapState(&state, a_ref);
+			SnapQuery q{};
+			query(&q, a_ref, nullptr);
+			auto* const base = Engine::BaseObject(a_ref);
+			REX::INFO("Menu: {:08X} (base {:08X}, type {:#04X}): movable {}, openable {}, in item table {}, snap state {} (parent {:08X}), snap template {}, snap behaviour {}",
+				Engine::FormID(a_ref), base ? Engine::FormID(base) : 0, base ? Engine::FormType(base) : 0, isItem(a_ref), a_openable,
+				inTable(a_ref), state.state, state.parent ? Engine::FormID(state.parent) : 0, snapTemplate(a_ref) != nullptr,
+				behavior(&q) != nullptr);
+		}
+
 		// The menu offers "open" for doors that open in place, and "open" takes E. A door that is the
 		// workshop's item (one the plugin made selectable) is not openable to the menu, so E moves it.
 		bool OpenableInMenu(RE::TESObjectREFR* a_ref)
 		{
 			const bool openable = g_openableDoor(a_ref);
+			LogMenuObject(a_ref, openable);
 			const auto& s = Settings::Get();
 			if (!openable || !a_ref || !s.selectAnyObject || !s.selectDoors) {
 				return openable;

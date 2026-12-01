@@ -2,7 +2,7 @@
 
 An SFSE plugin for Starfield that opens the workshop from the hand scanner wherever you are: the same build mode you get when decorating your ship, in a city, a station, a cave or open ground. Open the scanner and press its outpost button; where the game would say "Cannot place outpost", you get workshop mode instead. And in workshop mode, the objects that were already there (furniture, containers, lights, doors, clutter) can be picked and moved like the ones you built.
 
-Status: 0.3.2. Opening the workshop anywhere works in game since 0.1.0, selecting other objects since 0.2.0, and picking doors since 0.3.0; moving doors with E (0.3.1), Shift+E to open them (0.3.2) and one workshop per place (0.3.0) are untested.
+Status: 0.3.3. Opening the workshop anywhere works in game since 0.1.0, and selecting other objects since 0.2.0. Doors are picked (0.3.0) but can't be moved yet (see Not yet); pack-ins (0.3.3) and one workshop per place (0.3.0) are untested.
 
 Requires [SFSE](https://www.nexusmods.com/starfield/mods/106) and [Address Library for SFSE Plugins](https://www.nexusmods.com/starfield/mods/3256). Built for Starfield 1.16.244. No plugin (ESM/ESP) needed.
 
@@ -12,7 +12,7 @@ Requires [SFSE](https://www.nexusmods.com/starfield/mods/106) and [Address Libra
 - **In your ship, your home or an outpost:** nothing changes; the game opens its own workshop.
 - **On open ground where outposts are allowed:** the game still places an outpost beacon, unless `bReplaceOutpostPlacement = 1`.
 - **In a vehicle:** nothing changes (the game asks you to get out).
-- **Moving what was already there:** in workshop mode (any workshop: your ship, home, an outpost, or the plugin's), aim at furniture, a container, a light, a door, a decoration or a loose item and it is highlighted like your own items: E to move it. For doors, E then moves the door and Shift+E opens it (`iOpenDoorKey`); `bSelectDoors = 0` gives E back to opening. Not selectable: people and creatures, activators, terminals, markers, plants you can harvest, anything a quest uses, and objects that belong to another workshop. Plain statics are selectable too, and they include walls and floors (`bSelectStatics = 0` turns them off); load doors (to another place) only with `bSelectLoadDoors = 1`.
+- **Moving what was already there:** in workshop mode (any workshop: your ship, home, an outpost, or the plugin's), aim at furniture, a container, a light, a door, a decoration or a loose item and it is highlighted like your own items: E to move it. Doors are highlighted too, but E still opens them for now (see Not yet). Once a door is movable, E moves it and Shift+E opens it (`iOpenDoorKey`). Not selectable: people and creatures, activators, terminals, markers, plants you can harvest, anything a quest uses, and objects that belong to another workshop. Plain statics are selectable too, and they include walls and floors (`bSelectStatics = 0` turns them off), as are pack-ins, prefab groups such as signs and clutter sets (`bSelectPackIns`); load doors (to another place) only with `bSelectLoadDoors = 1`.
 
 ## Settings
 
@@ -27,6 +27,7 @@ Requires [SFSE](https://www.nexusmods.com/starfield/mods/106) and [Address Libra
 | `[Selection] bSelectAnyObject` | 1 | In workshop mode, objects that aren't the workshop's can be picked and moved |
 | `[Selection] bSelectLooseItems` | 1 | Also loose items (misc objects, books, weapons, armor, ammo, food and drink) |
 | `[Selection] bSelectStatics` | 1 | Also plain statics, walls and floors included |
+| `[Selection] bSelectPackIns` | 1 | Also pack-ins (prefab groups of objects placed as one) |
 | `[Selection] bSelectDoors` | 1 | Also doors that open in place; in workshop mode, E then moves them instead of opening them |
 | `[Selection] iOpenDoorKey` | `0x10` | Key to hold with E to open a door in workshop mode (Windows virtual-key code: `0x10` Shift, `0x11` Ctrl, `0x12` Alt); 0 for none |
 | `[Selection] bSelectLoadDoors` | 0 | Also load doors (to another place); you still arrive at the old spot when coming through from the other side |
@@ -41,10 +42,11 @@ Requires [SFSE](https://www.nexusmods.com/starfield/mods/106) and [Address Libra
 
 Before doing anything, the plugin checks that every Address Library ID it uses exists for the running game version, and that each of the nine calls and jumps it replaces is still the expected call. If not, it logs why and leaves that part out (or stays inactive).
 
-The log is at `Documents\My Games\Starfield\SFSE\Logs\WorkshopPlusSF.log`. It records each time the plugin places a workshop, whose workshop the game opened when the scanner closes, and each object it makes a workshop's item and keeps; `bDebugLog = 1` adds the objects it refuses (once each, with the reason) and the ones it releases.
+The log is at `Documents\My Games\Starfield\SFSE\Logs\WorkshopPlusSF.log`. It records each time the plugin places a workshop, whose workshop the game opened when the scanner closes, and each object it makes a workshop's item and keeps; `bDebugLog = 1` adds the objects it refuses (once each, with the reason), the ones it releases, and, once for each object linked to the workshop that you aim at, whether the game lets you move it, with the parts of that check (`Menu:` lines).
 
 ## Not yet
 
+- Doors are highlighted but can't be moved yet: the workshop menu doesn't count them as movable items, so E still opens them. Other objects may be in the same case.
 - A load door you move keeps sending you, from its other side, to where it used to be.
 - Objects the plugin made a workshop's items and you moved stay that workshop's items (they can be stored or scrapped there like your own).
 - If you leave workshop mode while still looking at an object you didn't move, it stays the workshop's item until you look elsewhere in workshop mode later in the same session; after loading a save, it stays the workshop's item.

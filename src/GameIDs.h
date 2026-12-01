@@ -90,9 +90,24 @@ namespace WSA::GameID
 	// which takes E from "move".
 	inline constexpr REL::ID OpenableDoor{ 73767 };
 
-	// bool (TESObjectREFR*). Whether workshop mode treats the reference as the workshop's item (in its
-	// item table); what gives the menu its "move" action.
+	// bool (TESObjectREFR*). Whether workshop mode treats the reference as the workshop's item, which
+	// is what gives the menu its "move" action: in the item table (InItemTable), and then (with the
+	// default [Workshop] settings bCycleSnapBehaviorOnEdit and bWorkshopSnapBehaviorSupportsUnsnapped)
+	// either snapped to a parent that is an item too, or unsnapped with a snap behaviour
+	// (SnapBehaviorQuery + SnapBehavior), which needs a snap template (SnapTemplate).
 	inline constexpr REL::ID IsWorkshopItem{ 121749 };
+
+	// Diagnostics for IsWorkshopItem's parts:
+	// bool (TESObjectREFR*): in the item table, entry byte +0x40 = 1.
+	inline constexpr REL::ID InItemTable{ 121751 };
+	// SnapState* (SnapState* out, TESObjectREFR*): what the reference is snapped to; state 2 = snapped.
+	inline constexpr REL::ID SnapState{ 121746 };
+	// SnapQuery* (SnapQuery* out, TESObjectREFR*, TESObjectREFR* parent) and void* (SnapQuery*): the
+	// snap behaviour for the reference, or null.
+	inline constexpr REL::ID SnapBehaviorQuery{ 121747 };
+	inline constexpr REL::ID SnapBehavior{ 121745 };
+	// void* (TESObjectREFR*): the reference's snap template (from its base object), or null.
+	inline constexpr REL::ID SnapTemplate{ 60020 };
 
 	// The workshop menu's calls to OpenableDoor for the object you aim at: the list of its actions
 	// (adds "open", action 0x1000) and its label.
@@ -203,6 +218,7 @@ namespace WSA::GameID
 		inline constexpr std::uint8_t Light = 0x27;
 		inline constexpr std::uint8_t Misc = 0x28;
 		inline constexpr std::uint8_t Static = 0x29;
+		inline constexpr std::uint8_t PackIn = 0x2B;
 		inline constexpr std::uint8_t MovableStatic = 0x2C;
 		inline constexpr std::uint8_t Furniture = 0x2F;
 		inline constexpr std::uint8_t Weapon = 0x30;
