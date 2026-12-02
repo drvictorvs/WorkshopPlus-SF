@@ -1,6 +1,7 @@
 #include "DoorHold.h"
 
-#include "GameIDs.h"
+#include "Engine.h"
+#include "MenuButton.h"
 #include "Selection.h"
 #include "Settings.h"
 
@@ -8,89 +9,65 @@ namespace WSA::DoorHold
 {
 	namespace
 	{
-		using Value = RE::Scaleform::GFx::Value;
-		// The workshop menu movie the hold part was last set for, and whether it is on. A new movie
-		// (the menu reopened) starts without it.
-		const void* g_movie{ nullptr };
-		bool        g_holdOn{ false };
-		bool        g_loggedMissing{ false };
+		using Clock = std::chrono::steady_clock;
 
-		// Paths in the workshop menu movie (WorkshopMenu is the root timeline's Menu_mc, in the
-		// game's file and in StarUI's).
-		constexpr auto kMenu = "root.Menu_mc";
-		constexpr auto kEditButtonData = "root.Menu_mc.EditButtonData";
-		constexpr auto kHoldScaler = "root.Menu_mc.EditButton.HoldAnimScaler";
-		constexpr std::int32_t kHoldEventIndex = 1;  // ReleaseHoldComboButtonData.HOLD_EVENT_INDEX
+		// The workshop menu's E button control is Confirm. The hint button shows its key; the E button
+		// (earlier in the bar) keeps the key whenever it is enabled.
+		MenuButton::Button g_hint{ "WorkshopMenu", "root.Menu_mc.ButtonBar_mc", "Confirm" };
+
+		// The current press of the hold key: when it went down, whether it started on a movable door,
+		// and whether it already opened it.
+		bool              g_down{ false };
+		bool              g_onDoor{ false };
+		bool              g_opened{ false };
+		Clock::time_point g_downAt;
 
 		bool Debug() { return Settings::Get().debugLog; }
 
-		// The native function the E button's hold event calls.
-		class OpenDoorFunction : public RE::Scaleform::GFx::FunctionHandler
+		// Clicked (or E reached it while the E button couldn't take it): open the door.
+		class OpenFunction : public RE::Scaleform::GFx::FunctionHandler
 		{
 		public:
-			void Call(const Params&) override { Selection::OpenAimedDoor(); }
+			void Call(const Params&) override
+			{
+				if (Selection::AimedAtMovableDoor()) {
+					Selection::OpenAimedDoor();
+				}
+			}
 		};
 
-		OpenDoorFunction& Function()
+		OpenFunction* Function()
 		{
-			// Never released: the menu may keep references to it.
-			static auto* function = new OpenDoorFunction();
-			return *function;
+			// Never released: the menu keeps references to it.
+			static auto* function = new OpenFunction();
+			return function;
 		}
 
-		// Turns the E button's hold part on (label, enabled, our function) or off, and has the menu
-		// redraw its buttons. False if the menu doesn't have the expected objects.
-		bool SetHold(RE::Scaleform::GFx::ASMovieRootBase* a_root, bool a_on)
+		void TrackHold(bool a_aimed)
 		{
-			Value data;
-			if (!a_root->GetVariable(&data, kEditButtonData) || !data.IsObject()) {
-				return false;
+			const auto& s = Settings::Get();
+			const bool  down = Engine::KeyHeld(s.openDoorHoldKey);
+			if (down && !g_down) {
+				g_downAt = Clock::now();
+				g_onDoor = a_aimed;
+				g_opened = false;
 			}
-			Value events;
-			if (!data.GetMember("UserEvents", &events) || !events.IsObject()) {
-				return false;
-			}
-			Value       held;
-			const Value index(kHoldEventIndex);
-			if (!events.Invoke("GetUserEventByIndex", &held, &index, 1) || !held.IsObject()) {
-				return false;
-			}
-
-			if (a_on) {
-				Value function;
-				a_root->CreateFunction(&function, &Function(), nullptr);
-				held.SetMember("funcCallback", function);
-				held.SetMember("bEnabled", Value(true));
-				data.SetMember("sHoldText", Value(Settings::Get().openDoorLabel.c_str()));
-			} else {
-				held.SetMember("funcCallback", Value(nullptr));
-				held.SetMember("bEnabled", Value(false));
-				data.SetMember("sHoldText", Value(""));
-			}
-
-			Value menu;
-			if (a_root->GetVariable(&menu, kMenu) && menu.IsObject()) {
-				menu.Invoke("UpdateMainButtons");
-			}
-			return true;
-		}
-
-		// While the hold animation runs, give it the configured duration (the menu creates it with
-		// 0.3 s when the hold starts).
-		void SetHoldTime(RE::Scaleform::GFx::ASMovieRootBase* a_root)
-		{
-			Value scaler;
-			if (!a_root->GetVariable(&scaler, kHoldScaler) || !scaler.IsObject()) {
+			g_down = down;
+			if (!down || !g_onDoor || g_opened || !a_aimed) {
 				return;
 			}
-			const double wanted = Settings::Get().openDoorHoldTime;
-			Value        current;
-			if (scaler.GetMember("HoldTime", &current) && current.IsNumber() && current.GetNumber() == wanted) {
+			// The game's own holds start after a 0.2 s delay; the same here, then the set duration.
+			const auto needed = std::chrono::duration<float>(0.2f + s.openDoorHoldTime);
+			if (Clock::now() - g_downAt < needed) {
 				return;
 			}
-			scaler.SetMember("HoldTime", Value(wanted));
+			g_opened = true;
+			if (Debug()) {
+				REX::INFO("Hold: E held on a movable door");
+			}
+			Selection::OpenAimedDoor();
+			Selection::DropNextMove();
 		}
-
 	}
 
 	void Update()
@@ -99,42 +76,15 @@ namespace WSA::DoorHold
 		if (!s.enabled || !s.holdToOpenDoor || !s.selectDoors || !s.selectAnyObject) {
 			return;
 		}
-		auto* const ui = RE::UI::GetSingleton();
-		if (!ui) {
+		auto* const root = g_hint.Movie();
+		if (!root) {
+			g_down = false;
 			return;
 		}
-		static const RE::BSFixedString name{ "WorkshopMenu" };
-		if (!ui->IsMenuOpen(name)) {
-			g_movie = nullptr;
-			g_holdOn = false;
-			return;
-		}
-		const auto movie = ui->GetMenuMovie(name);
-		if (!movie || !movie->asMovieRoot) {
-			return;
-		}
-		auto* const root = movie->asMovieRoot.get();
-		if (g_movie != movie.get()) {
-			g_movie = movie.get();
-			g_holdOn = false;
-		}
-
-		const bool want = Selection::AimedAtMovableDoor();
-		if (want != g_holdOn) {
-			if (!SetHold(root, want)) {
-				if (!g_loggedMissing) {
-					g_loggedMissing = true;
-					REX::WARN("The workshop menu has no {} with a hold event; hold to open is off", kEditButtonData);
-				}
-				return;
-			}
-			g_holdOn = want;
-			if (Debug()) {
-				REX::INFO("Hold to open {}", want ? "on" : "off");
-			}
-		}
-		if (g_holdOn) {
-			SetHoldTime(root);
+		const bool aimed = Selection::AimedAtMovableDoor();
+		TrackHold(aimed);
+		if (g_hint.Ensure(root, std::format("{} (hold)", s.openDoorLabel), Function())) {
+			g_hint.Set(root, aimed, true);
 		}
 	}
 }

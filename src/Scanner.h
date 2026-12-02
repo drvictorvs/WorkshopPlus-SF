@@ -16,9 +16,18 @@ namespace WSA::Scanner
 	void Update();
 
 	// The next outpost request from the scanner is for decorating, as with the decorate key held (the
-	// scanner's Decorate button). CancelRequest drops it if the scanner closed without one.
+	// scanner's Decorate button), if it comes within two seconds. CancelRequest drops it.
 	void RequestDecorate();
 	void CancelRequest();
+
+	// The outpost button as the scanner last asked about it: enabled, and whether it reads Decorate
+	// (the game has a workshop to open here).
+	struct OutpostButtonState
+	{
+		bool enabled{ false };
+		bool decorates{ false };
+	};
+	OutpostButtonState OutpostButton();
 
 	// Checks the workshop template form once the game data is loaded (logs the result).
 	void CheckTemplate();

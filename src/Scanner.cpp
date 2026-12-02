@@ -19,8 +19,18 @@ namespace WSA::Scanner
 		// when the scanner closes).
 		bool g_decorate{ false };
 
-		// The scanner's Decorate button was used; the outpost request it sends is for decorating.
-		bool g_decorateRequested{ false };
+		// When the scanner's Decorate button was used; the outpost request it sends (within a moment) is
+		// for decorating.
+		std::optional<std::chrono::steady_clock::time_point> g_decorateRequested;
+
+		bool TakeRequest()
+		{
+			const auto at = std::exchange(g_decorateRequested, std::nullopt);
+			return at && std::chrono::steady_clock::now() - *at < std::chrono::seconds(2);
+		}
+
+		// The outpost button as the scanner last asked about it.
+		Scanner::OutpostButtonState g_button;
 
 		// The plugin's workshop in use in workshop mode, removed when workshop mode ends on it.
 		std::uint32_t g_inUse{ 0 };
@@ -54,6 +64,24 @@ namespace WSA::Scanner
 		{
 			static REL::Relocation<std::uint8_t (*)(bool)> outpostStatus{ GameID::OutpostStatus };
 			return outpostStatus(a_flag) == 0;
+		}
+
+		// The game's lookup, except that a workshop the plugin removed counts as none: an outpost where
+		// one may go, else the outpost test's refusal. (The game keeps the removed workshop in its list.)
+		bool LiveLookup(RE::TESObjectREFR** a_workshop, bool a_flag, std::uint8_t* a_status, std::uint32_t a_handle)
+		{
+			const bool result = g_lookup(a_workshop, a_flag, a_status, a_handle);
+			if (!result || !a_workshop || !*a_workshop || !IsPluginWorkshop(*a_workshop) ||
+				!(Engine::IsDeleted(*a_workshop) || Engine::IsDisabled(*a_workshop))) {
+				return result;
+			}
+			*a_workshop = nullptr;
+			static REL::Relocation<std::uint8_t (*)(bool)> outpostStatus{ GameID::OutpostStatus };
+			const auto status = outpostStatus(a_flag);
+			if (a_status) {
+				*a_status = status;
+			}
+			return status == 0;
 		}
 
 		RE::TESForm* Template()
@@ -104,7 +132,9 @@ namespace WSA::Scanner
 		// workshop (pressed without the decorate key, it still shows the game's refusal).
 		bool Availability(RE::TESObjectREFR** a_workshop, bool a_flag, std::uint8_t* a_status, std::uint32_t a_handle)
 		{
-			const bool result = g_lookup(a_workshop, a_flag, a_status, a_handle);
+			const bool result = LiveLookup(a_workshop, a_flag, a_status, a_handle);
+			g_button.decorates = result && a_workshop && *a_workshop;
+			g_button.enabled = result || TakeOverRefusal(result, a_status, true);
 			if (!TakeOverRefusal(result, a_status, true)) {
 				return result;
 			}
@@ -118,8 +148,8 @@ namespace WSA::Scanner
 		// over, let the request through (the workshop is made when the scanner closes).
 		bool ButtonPressed(RE::TESObjectREFR** a_workshop, bool a_flag, std::uint8_t* a_status, std::uint32_t a_handle)
 		{
-			const bool result = g_lookup(a_workshop, a_flag, a_status, a_handle);
-			const bool requested = std::exchange(g_decorateRequested, false);
+			const bool result = LiveLookup(a_workshop, a_flag, a_status, a_handle);
+			const bool requested = TakeRequest();
 			g_decorate = requested || Engine::KeyHeld(Settings::Get().decorateKey);
 			if (Debug()) {
 				REX::INFO("Outpost button{}: game {} (status {}, workshop {:08X})",
@@ -142,7 +172,7 @@ namespace WSA::Scanner
 		// workshop there, or a new workshop from the plugin.
 		bool ScannerClosed(RE::TESObjectREFR** a_workshop, bool a_flag, std::uint8_t* a_status, std::uint32_t a_handle)
 		{
-			const bool result = g_lookup(a_workshop, a_flag, a_status, a_handle);
+			const bool result = LiveLookup(a_workshop, a_flag, a_status, a_handle);
 			const bool decorate = std::exchange(g_decorate, false);
 			const bool found = result && a_workshop && *a_workshop;
 			if (found) {
@@ -258,9 +288,11 @@ namespace WSA::Scanner
 		}
 	}
 
-	void RequestDecorate() { g_decorateRequested = true; }
+	void RequestDecorate() { g_decorateRequested = std::chrono::steady_clock::now(); }
 
-	void CancelRequest() { g_decorateRequested = false; }
+	void CancelRequest() { g_decorateRequested.reset(); }
+
+	OutpostButtonState OutpostButton() { return g_button; }
 
 	void CheckTemplate()
 	{

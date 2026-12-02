@@ -108,6 +108,7 @@ namespace WSA
 			{ "Selection", "bHoldToOpenDoor", Kind::Bool, &holdToOpenDoor },
 			{ "Selection", "fOpenDoorHoldTime", Kind::Float, &openDoorHoldTime },
 			{ "Selection", "sOpenDoorLabel", Kind::String, &openDoorLabel },
+			{ "Selection", "iOpenDoorHoldKey", Kind::Number, &openDoorHoldKey },
 			{ "Selection", "bReleaseUnmoved", Kind::Bool, &releaseUnmoved },
 		};
 

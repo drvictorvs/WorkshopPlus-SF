@@ -15,4 +15,8 @@ namespace WSA::Selection
 
 	// Runs the workshop menu's "open" action on the door aimed at (if it opens in place).
 	void OpenAimedDoor();
+
+	// Drops the next move action the workshop menu sends (within a few seconds): the E release after
+	// a hold that opened a door.
+	void DropNextMove();
 }

@@ -254,9 +254,26 @@ namespace WSA::Selection
 				g_openableDoor ? g_openableDoor(ref.get()) : false);
 		}
 
+		// Set when a hold opened a door: the move the E button sends when released is dropped.
+		std::optional<std::chrono::steady_clock::time_point> g_dropMove;
+
 		std::uint64_t ActionReceived(void* a_event)
 		{
 			LogAction(a_event);
+			if (a_event && g_dropMove) {
+				const auto action = *reinterpret_cast<const std::uint32_t*>(reinterpret_cast<std::uintptr_t>(a_event) + GameID::Offset::MenuAction);
+				const bool move = action == GameID::kActionMove || action == GameID::kActionMoveItem || action == GameID::kActionMoveItemAlt;
+				const bool recent = std::chrono::steady_clock::now() - *g_dropMove < std::chrono::seconds(3);
+				if (move) {
+					g_dropMove.reset();
+					if (recent) {
+						if (Debug()) {
+							REX::INFO("Dropped action {:#x}: E was held to open the door", action);
+						}
+						return 0;
+					}
+				}
+			}
 			return g_actionHandler(a_event);
 		}
 
@@ -361,12 +378,12 @@ namespace WSA::Selection
 
 			g_actionHandler = reinterpret_cast<ActionHandler>(GameID::MenuActionHandler.address());
 
-			// Only for the detailed log.
-			if (Settings::Get().debugLog && IsCallTo(GameID::kActionCall, GameID::MenuActionHandler) &&
+			// For hold to open (dropping the move sent on release) and the detailed log.
+			if ((Settings::Get().debugLog || Settings::Get().holdToOpenDoor) && IsCallTo(GameID::kActionCall, GameID::MenuActionHandler) &&
 				IsJumpTo(GameID::kActionSinkJump, GameID::MenuActionHandler)) {
 				REL::GetTrampoline().write_call<5>(Address(GameID::kActionCall), &ActionReceived);
 				REL::GetTrampoline().write_jmp<5>(Address(GameID::kActionSinkJump), &ActionReceived);
-				REX::INFO("Action log hooks installed");
+				REX::INFO("Action hooks installed");
 			}
 		}
 		return true;
@@ -400,4 +417,6 @@ namespace WSA::Selection
 		}
 		g_actionHandler(&event);
 	}
+
+	void DropNextMove() { g_dropMove = std::chrono::steady_clock::now(); }
 }
