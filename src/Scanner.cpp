@@ -19,6 +19,9 @@ namespace WSA::Scanner
 		// when the scanner closes).
 		bool g_decorate{ false };
 
+		// The scanner's Decorate button was used; the outpost request it sends is for decorating.
+		bool g_decorateRequested{ false };
+
 		bool Debug() { return Settings::Get().debugLog; }
 
 		// The game would show a refusal (no workshop here, no outpost allowed). The plugin opens its
@@ -113,9 +116,11 @@ namespace WSA::Scanner
 		bool ButtonPressed(RE::TESObjectREFR** a_workshop, bool a_flag, std::uint8_t* a_status, std::uint32_t a_handle)
 		{
 			const bool result = g_lookup(a_workshop, a_flag, a_status, a_handle);
-			g_decorate = Engine::KeyHeld(Settings::Get().decorateKey);
+			const bool requested = std::exchange(g_decorateRequested, false);
+			g_decorate = requested || Engine::KeyHeld(Settings::Get().decorateKey);
 			if (Debug()) {
-				REX::INFO("Outpost button{}: game {} (status {}, workshop {:08X})", g_decorate ? " with the decorate key" : "",
+				REX::INFO("Outpost button{}: game {} (status {}, workshop {:08X})",
+					requested ? " (Decorate button)" : g_decorate ? " with the decorate key" : "",
 					result ? "allows" : "refuses", a_status ? *a_status : 0xFF, a_workshop && *a_workshop ? Engine::FormID(*a_workshop) : 0);
 			}
 			if (!TakeOverRefusal(result, a_status, g_decorate)) {
@@ -221,6 +226,10 @@ namespace WSA::Scanner
 		REX::INFO("Scanner hooks installed (5 calls)");
 		return true;
 	}
+
+	void RequestDecorate() { g_decorateRequested = true; }
+
+	void CancelRequest() { g_decorateRequested = false; }
 
 	void CheckTemplate()
 	{

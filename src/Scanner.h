@@ -11,6 +11,11 @@ namespace WSA::Scanner
 	// isn't the expected call, patches nothing and returns false.
 	bool Install();
 
+	// The next outpost request from the scanner is for decorating, as with the decorate key held (the
+	// scanner's Decorate button). CancelRequest drops it if the scanner closed without one.
+	void RequestDecorate();
+	void CancelRequest();
+
 	// Checks the workshop template form once the game data is loaded (logs the result).
 	void CheckTemplate();
 }

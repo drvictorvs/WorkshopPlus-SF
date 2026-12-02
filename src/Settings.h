@@ -20,6 +20,12 @@ namespace WSA
 		//   0x002C60E9  OutpostBeaconActivator           (all outpost categories; the beacon model)
 		std::uint32_t workshopTemplate{ 0x002EF273 };
 
+		// [Scanner]
+		// A Decorate button on the hand scanner, next to the outpost button, with this label (the
+		// decorate key's name is added for Shift, Ctrl and Alt).
+		bool        decorateButton{ true };
+		std::string decorateLabel{ "Decorate" };
+
 		// [Selection]
 		// In workshop mode, objects that aren't the workshop's can be picked and moved.
 		bool selectAnyObject{ true };

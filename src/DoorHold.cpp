@@ -9,10 +9,6 @@ namespace WSA::DoorHold
 	namespace
 	{
 		using Value = RE::Scaleform::GFx::Value;
-		using Advance = void (*)(void* a_ui, void* a_arg2, void* a_arg3);
-
-		Advance g_advance{ nullptr };
-
 		// The workshop menu movie the hold part was last set for, and whether it is on. A new movie
 		// (the menu reopened) starts without it.
 		const void* g_movie{ nullptr };
@@ -95,82 +91,50 @@ namespace WSA::DoorHold
 			scaler.SetMember("HoldTime", Value(wanted));
 		}
 
-		void Update()
-		{
-			const auto& s = Settings::Get();
-			if (!s.enabled || !s.holdToOpenDoor || !s.selectDoors || !s.selectAnyObject) {
-				return;
-			}
-			auto* const ui = RE::UI::GetSingleton();
-			if (!ui) {
-				return;
-			}
-			static const RE::BSFixedString name{ "WorkshopMenu" };
-			if (!ui->IsMenuOpen(name)) {
-				g_movie = nullptr;
-				g_holdOn = false;
-				return;
-			}
-			const auto movie = ui->GetMenuMovie(name);
-			if (!movie || !movie->asMovieRoot) {
-				return;
-			}
-			auto* const root = movie->asMovieRoot.get();
-			if (g_movie != movie.get()) {
-				g_movie = movie.get();
-				g_holdOn = false;
-			}
-
-			const bool want = Selection::AimedAtMovableDoor();
-			if (want != g_holdOn) {
-				if (!SetHold(root, want)) {
-					if (!g_loggedMissing) {
-						g_loggedMissing = true;
-						REX::WARN("The workshop menu has no {} with a hold event; hold to open is off", kEditButtonData);
-					}
-					return;
-				}
-				g_holdOn = want;
-				if (Debug()) {
-					REX::INFO("Hold to open {}", want ? "on" : "off");
-				}
-			}
-			if (g_holdOn) {
-				SetHoldTime(root);
-			}
-		}
-
-		void AdvanceMenus(void* a_ui, void* a_arg2, void* a_arg3)
-		{
-			g_advance(a_ui, a_arg2, a_arg3);
-			Update();
-		}
-
-		bool IsCallTo(const GameID::CallSite& a_site)
-		{
-			const auto   address = a_site.function.address() + a_site.offset;
-			const auto*  bytes = reinterpret_cast<const std::uint8_t*>(address);
-			std::int32_t rel = 0;
-			std::memcpy(&rel, bytes + 1, sizeof(rel));
-			if (bytes[0] != 0xE8 || address + 5 + rel != GameID::AdvanceMenus.address()) {
-				REX::ERROR("The {} call (ID {} + {:#X}) is not the expected call (ID {})", a_site.name, a_site.function.id(), a_site.offset,
-					GameID::AdvanceMenus.id());
-				return false;
-			}
-			return true;
-		}
 	}
 
-	bool Install()
+	void Update()
 	{
-		if (!IsCallTo(GameID::kAdvanceMenusA) || !IsCallTo(GameID::kAdvanceMenusB)) {
-			return false;
+		const auto& s = Settings::Get();
+		if (!s.enabled || !s.holdToOpenDoor || !s.selectDoors || !s.selectAnyObject) {
+			return;
 		}
-		g_advance = reinterpret_cast<Advance>(GameID::AdvanceMenus.address());
-		for (const auto* site : { &GameID::kAdvanceMenusA, &GameID::kAdvanceMenusB }) {
-			REL::GetTrampoline().write_call<5>(site->function.address() + site->offset, &AdvanceMenus);
+		auto* const ui = RE::UI::GetSingleton();
+		if (!ui) {
+			return;
 		}
-		REX::INFO("Door hold hooks installed");
-		return true;
+		static const RE::BSFixedString name{ "WorkshopMenu" };
+		if (!ui->IsMenuOpen(name)) {
+			g_movie = nullptr;
+			g_holdOn = false;
+			return;
+		}
+		const auto movie = ui->GetMenuMovie(name);
+		if (!movie || !movie->asMovieRoot) {
+			return;
+		}
+		auto* const root = movie->asMovieRoot.get();
+		if (g_movie != movie.get()) {
+			g_movie = movie.get();
+			g_holdOn = false;
+		}
+
+		const bool want = Selection::AimedAtMovableDoor();
+		if (want != g_holdOn) {
+			if (!SetHold(root, want)) {
+				if (!g_loggedMissing) {
+					g_loggedMissing = true;
+					REX::WARN("The workshop menu has no {} with a hold event; hold to open is off", kEditButtonData);
+				}
+				return;
+			}
+			g_holdOn = want;
+			if (Debug()) {
+				REX::INFO("Hold to open {}", want ? "on" : "off");
+			}
+		}
+		if (g_holdOn) {
+			SetHoldTime(root);
+		}
 	}
 }
