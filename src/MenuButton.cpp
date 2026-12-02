@@ -153,9 +153,6 @@ namespace WSA::MenuButton
 		if (!button.GetMember("PCButton_mc", &clip) || !clip.IsObject() || !clip.GetMember("ButtonInstance_mc", &cap) || !cap.IsObject()) {
 			return fail("no PCButton_mc.ButtonInstance_mc");
 		}
-		if (a_hold) {
-			cap.SetMember("holdArrowVisible", Value(true));  // PCButton's public setter: the hold underline
-		}
 		if (cap.GetMember("PCButton_tf", &field) && field.IsObject() && field.GetMember("text", &text) && text.IsString() &&
 			a_key == text.GetString()) {
 			return;
@@ -163,6 +160,9 @@ namespace WSA::MenuButton
 		const Value key(a_key.c_str());
 		if (!cap.Invoke("SetText", nullptr, &key, 1)) {
 			return fail("SetText failed");
+		}
+		if (a_hold) {
+			cap.SetMember("holdArrowVisible", Value(true));  // PCButton's public setter: the hold underline
 		}
 		// Lay the key cap and label out again, as the button does when its key changes.
 		const Value alignment("alignment"), background("background");

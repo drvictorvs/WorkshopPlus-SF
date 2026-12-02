@@ -2,7 +2,7 @@
 set_xmakever("3.0.0")
 
 set_project("WorkshopPlusSF")
-set_version("0.11.2")
+set_version("0.11.3")
 set_license("GPL-3.0")
 
 set_arch("x64")

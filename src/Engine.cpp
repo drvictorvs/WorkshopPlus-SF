@@ -142,11 +142,36 @@ namespace WSA::Engine
 		return a_ref && getSpaceship(a_ref, true) != nullptr;
 	}
 
+	namespace
+	{
+		std::string TranslateNow(std::string_view a_text);
+	}
+
 	std::string Translate(std::string_view a_text)
 	{
 		if (a_text.size() < 2 || a_text.front() != '$') {
 			return std::string(a_text);
 		}
+		// Each key is looked up once: the menus call this every frame, and the game's text doesn't
+		// change during a session.
+		static std::mutex                                   lock;
+		static std::unordered_map<std::string, std::string> cache;
+		std::scoped_lock                                    guard(lock);
+		const std::string                                   key(a_text);
+		if (const auto it = cache.find(key); it != cache.end()) {
+			return it->second;
+		}
+		auto translated = TranslateNow(a_text);
+		if (translated != key) {
+			cache.emplace(key, translated);  // not cached until the translator is up
+		}
+		return translated;
+	}
+
+	namespace
+	{
+	std::string TranslateNow(std::string_view a_text)
+	{
 		auto* const manager = RE::BSScaleformManager::GetSingleton();
 		if (!manager || !manager->GetTranslator()) {
 			return std::string(a_text);
@@ -183,6 +208,7 @@ namespace WSA::Engine
 			}
 		}
 		return out;
+	}
 	}
 
 	std::string KeyName(std::uint32_t a_key)

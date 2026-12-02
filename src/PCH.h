@@ -17,6 +17,7 @@
 #include <format>
 #include <limits>
 #include <fstream>
+#include <mutex>
 #include <optional>
 #include <span>
 #include <string>

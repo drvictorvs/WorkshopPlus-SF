@@ -326,6 +326,7 @@ namespace WSA::History
 		const void* g_panelMovie{ nullptr };
 		std::string g_panelText;
 		bool        g_panelFailed{ false };
+		bool        g_panelMade{ false };  // in the current movie
 
 		std::string Escape(std::string_view a_text)
 		{
@@ -381,17 +382,19 @@ namespace WSA::History
 			if (!movie || !movie->asMovieRoot) {
 				return;
 			}
-			auto* const root = movie->asMovieRoot.get();
-			Value       stage;
-			if (!root->GetVariable(&stage, "root") || !stage.IsObject()) {
-				return;
-			}
 			if (g_panelMovie != movie.get()) {
 				g_panelMovie = movie.get();
 				g_panelText.clear();
 				g_panelFailed = false;
+				g_panelMade = false;
 			}
-			if (g_panelFailed) {
+			const bool wanted = s.historyWindow && !g_entries.empty();
+			if (g_panelFailed || (!g_panelMade && !wanted)) {
+				return;  // no calls into the menu until there is something to show
+			}
+			auto* const root = movie->asMovieRoot.get();
+			Value       stage;
+			if (!root->GetVariable(&stage, "root") || !stage.IsObject()) {
 				return;
 			}
 
@@ -422,10 +425,14 @@ namespace WSA::History
 				stage.Invoke("addChild", nullptr, &panel, 1);
 				g_panelText.clear();
 				REX::INFO("History panel added to the workshop menu");
+				g_panelMade = true;
 			}
 
-			const bool shown = s.historyWindow && !g_entries.empty();
-			panel.SetMember("visible", Value(shown));
+			const bool shown = wanted;
+			Value      visible;
+			if (!panel.GetMember("visible", &visible) || !visible.IsBoolean() || visible.GetBoolean() != shown) {
+				panel.SetMember("visible", Value(shown));
+			}
 			if (!shown) {
 				return;
 			}
