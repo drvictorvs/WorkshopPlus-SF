@@ -132,6 +132,51 @@ namespace WSA::Engine
 		return a_ref && getSpaceship(a_ref, true) != nullptr;
 	}
 
+	std::string KeyName(std::uint32_t a_key)
+	{
+		if ((a_key >= '0' && a_key <= '9') || (a_key >= 'A' && a_key <= 'Z')) {
+			return std::string(1, static_cast<char>(a_key));
+		}
+		if (a_key >= 0x70 && a_key <= 0x87) {
+			return std::format("F{}", a_key - 0x70 + 1);
+		}
+		if (a_key >= 0x60 && a_key <= 0x69) {
+			return std::format("Num {}", a_key - 0x60);
+		}
+		switch (a_key) {
+		case 0x10:
+		case 0xA0:
+		case 0xA1:
+			return "Shift";
+		case 0x11:
+		case 0xA2:
+		case 0xA3:
+			return "Ctrl";
+		case 0x12:
+		case 0xA4:
+		case 0xA5:
+			return "Alt";
+		case 0x09:
+			return "Tab";
+		case 0x20:
+			return "Space";
+		case 0x2D:
+			return "Insert";
+		case 0x2E:
+			return "Delete";
+		case 0x24:
+			return "Home";
+		case 0x23:
+			return "End";
+		case 0x21:
+			return "Page Up";
+		case 0x22:
+			return "Page Down";
+		default:
+			return std::format("key {:#04X}", a_key);
+		}
+	}
+
 	bool KeyHeld(std::uint32_t a_key)
 	{
 		return a_key != 0 && a_key < 0x100 && (W32_IMPL_GetAsyncKeyState(static_cast<std::int32_t>(a_key)) & 0x8000) != 0;

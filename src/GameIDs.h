@@ -94,6 +94,8 @@ namespace WSA::GameID
 	// ExtraTeleport: a load door's link to its other side. The pick filter (in ID 73767) treats a door
 	// as a load door when it has one whose data (Offset::TeleportData) isn't null.
 	inline constexpr std::uint8_t kExtraTeleport = 0x29;
+	// Workshop::ExtraData: the reference is a workshop.
+	inline constexpr std::uint8_t kExtraWorkshop = 0xBC;
 
 	// bool (TESObjectREFR*). "A door that opens in place" (no linked teleport, or a keyword): the
 	// pick filter accepts these so you can open them, and the workshop menu then offers "open",

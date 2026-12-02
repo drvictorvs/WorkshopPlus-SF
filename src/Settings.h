@@ -25,10 +25,12 @@ namespace WSA
 		bool removeWorkshop{ true };
 
 		// [Scanner]
-		// A Decorate button on the hand scanner, next to the outpost button, with this label (the
-		// decorate key's name is added for Shift, Ctrl and Alt).
+		// A Decorate button on the hand scanner, next to the outpost button, with this label.
 		bool        decorateButton{ true };
 		std::string decorateLabel{ "Decorate" };
+		// The key for that button while the scanner is open (a Windows virtual-key code; 0x4A = J;
+		// 0 = none). Its name is added to the label.
+		std::uint32_t decorateButtonKey{ 0x4A };
 
 		// [Selection]
 		// In workshop mode, objects that aren't the workshop's can be picked and moved.

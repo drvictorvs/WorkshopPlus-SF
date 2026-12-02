@@ -71,6 +71,9 @@ namespace WSA::Engine
 	// Whether the key (a Windows virtual-key code, below 0x100) is held now. False for 0.
 	bool KeyHeld(std::uint32_t a_key);
 
+	// A short name for a Windows virtual-key code ("J", "F5", "Shift"), for labels.
+	std::string KeyName(std::uint32_t a_key);
+
 	// The workshop a reference belongs to (linked under WorkshopItemKeyword), or null.
 	RE::TESObjectREFR* OwningWorkshop(const RE::TESObjectREFR* a_ref);
 

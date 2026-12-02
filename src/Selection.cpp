@@ -23,6 +23,7 @@ namespace WSA::Selection
 		{
 			std::uint32_t formID;
 			std::uint32_t workshopID;
+			std::uint32_t previousID;  // the workshop it was linked to before (a removed one), or 0
 			Engine::Vec3  position;
 			Engine::Vec3  angle;
 		};
@@ -102,7 +103,14 @@ namespace WSA::Selection
 				return "deleted or disabled";
 			}
 			auto* const base = Engine::BaseObject(a_ref);
-			if (!base || !AllowedType(Engine::FormType(base))) {
+			if (!base) {
+				return "kind of object";
+			}
+			// What you built (a reference made in play) is selectable whatever its kind: once the
+			// workshop it was built in is removed, only the plugin offers it. Not workshops themselves.
+			const bool built = Engine::FormID(a_ref) >= 0xFF000000 && !Engine::HasExtra(a_ref, GameID::kExtraWorkshop) &&
+			                   Engine::FormID(base) != Settings::Get().workshopTemplate;
+			if (!built && !AllowedType(Engine::FormType(base))) {
 				return "kind of object";
 			}
 			if (Engine::FormType(base) == GameID::FormType::Door && !Settings::Get().selectLoadDoors && Engine::IsLoadDoor(a_ref)) {
@@ -162,7 +170,9 @@ namespace WSA::Selection
 					REX::INFO("Kept {:08X} in workshop {:08X}: moved", a_entry.formID, a_entry.workshopID);
 					return true;
 				}
-				Engine::SetOwningWorkshop(ref, nullptr);
+				// Back to how it was: unlinked, or linked to the removed workshop it was built in.
+				auto* const previous = a_entry.previousID ? reinterpret_cast<RE::TESObjectREFR*>(Engine::LookupForm(a_entry.previousID)) : nullptr;
+				Engine::SetOwningWorkshop(ref, previous);
 				changed = changed || a_entry.workshopID == current;
 				if (Debug()) {
 					REX::INFO("Released {:08X}: not moved", a_entry.formID);
@@ -329,6 +339,7 @@ namespace WSA::Selection
 				if (const auto* why = Refusal(a_ref, workshop)) {
 					LogRefusal(a_ref, why);
 				} else {
+					auto* const previous = Engine::OwningWorkshop(a_ref);
 					Engine::SetOwningWorkshop(a_ref, workshop);
 					Engine::RebuildItemTable(workshop);
 					accepted = g_filter(a_unused, a_engine, a_ref, a_unused2);
@@ -337,7 +348,8 @@ namespace WSA::Selection
 						Engine::FormID(base), Engine::FormType(base), Engine::FormID(workshop),
 						accepted ? "selectable" : "still not selectable");
 					if (Settings::Get().releaseUnmoved) {
-						g_adopted.push_back({ Engine::FormID(a_ref), Engine::FormID(workshop), Engine::Position(a_ref), Engine::Angle(a_ref) });
+						g_adopted.push_back({ Engine::FormID(a_ref), Engine::FormID(workshop), previous ? Engine::FormID(previous) : 0,
+							Engine::Position(a_ref), Engine::Angle(a_ref) });
 					}
 				}
 			}

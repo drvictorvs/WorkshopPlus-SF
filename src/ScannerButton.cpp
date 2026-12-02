@@ -1,5 +1,6 @@
 #include "ScannerButton.h"
 
+#include "Engine.h"
 #include "MenuButton.h"
 #include "Scanner.h"
 #include "Settings.h"
@@ -11,63 +12,46 @@ namespace WSA::ScannerButton
 		using Value = RE::Scaleform::GFx::Value;
 
 		// The scanner menu (MonocleMenu, the root timeline's Menu_mc). Its bar is public; the outpost
-		// button is the bar's second button (after the A button), shown with the PlaceBeacon control.
+		// button is the bar's second button (after the A button), with the PlaceBeacon control.
 		constexpr auto         kMenuName = "MonocleMenu";
 		constexpr auto         kMenu = "root.Menu_mc";
 		constexpr std::int32_t kOutpostIndex = 1;
+		constexpr auto         kOutpostEvent = "PlaceBeacon";
 
-		// The button shows the outpost button's key. Buttons take a key release in bar order and skip
-		// it once one has handled it, so the outpost button (earlier) keeps it whenever it is enabled.
-		constexpr auto kKeyEvent = "PlaceBeacon";
-
-		MenuButton::Button g_button{ kMenuName, "root.Menu_mc.ButtonBar_mc", kKeyEvent };
-
-		// Set while the plugin sends the outpost button's control, so that the Decorate button (which
-		// has the same control) does nothing if it gets it.
-		bool g_sending{ false };
+		// The button's own control, which no key sends: a button acts on its control even while hidden,
+		// so it must not share one with the game's buttons. The plugin watches its key itself, and the
+		// key's name is in the label (a control with no key shows no key icon).
+		MenuButton::Button g_button{ kMenuName, "root.Menu_mc.ButtonBar_mc", "WorkshopPlus_Decorate" };
 
 		bool Debug() { return Settings::Get().debugLog; }
 
 		std::string Label()
 		{
 			const auto& s = Settings::Get();
-			const char* key = nullptr;
-			switch (s.decorateKey) {
-			case 0x10:
-			case 0xA0:
-			case 0xA1:
-				key = "Shift";
-				break;
-			case 0x11:
-			case 0xA2:
-			case 0xA3:
-				key = "Ctrl";
-				break;
-			case 0x12:
-			case 0xA4:
-			case 0xA5:
-				key = "Alt";
-				break;
-			default:
-				break;
-			}
-			return key ? std::format("{} ({})", s.decorateLabel, key) : s.decorateLabel;
+			return s.decorateButtonKey ? std::format("{} ({})", s.decorateLabel, Engine::KeyName(s.decorateButtonKey)) : s.decorateLabel;
 		}
 
-		// Clicked (or the outpost key reached it): mark the request as decorating, then press the
-		// outpost button through the menu's public ProcessUserEvent (a release, as buttons act on).
-		class DecorateFunction : public RE::Scaleform::GFx::FunctionHandler
+		// Whether the Decorate key went down since the last frame.
+		bool g_keyWasDown{ true };
+
+		bool KeyPressed()
 		{
-		public:
-			void Call(const Params&) override
+			const auto key = Settings::Get().decorateButtonKey;
+			const bool down = key && Engine::KeyHeld(key);
+			const bool pressed = down && !g_keyWasDown;
+			g_keyWasDown = down;
+			return pressed;
+		}
+
+		// Marks the request as decorating, then presses the outpost button through the menu's public
+		// ProcessUserEvent (a release, as buttons act on).
+		void Decorate()
+		{
+			auto* const root = g_button.Movie();
+			if (!root) {
+				return;
+			}
 			{
-				if (g_sending) {
-					return;
-				}
-				auto* const root = g_button.Movie();
-				if (!root) {
-					return;
-				}
 				Value menu;
 				if (!root->GetVariable(&menu, kMenu) || !menu.IsObject()) {
 					return;
@@ -76,11 +60,9 @@ namespace WSA::ScannerButton
 					REX::INFO("Scanner Decorate button");
 				}
 				Scanner::RequestDecorate();
-				g_sending = true;
-				const Value args[]{ Value(kKeyEvent), Value(false) };
+				const Value args[]{ Value(kOutpostEvent), Value(false) };
 				Value       handled;
 				menu.Invoke("ProcessUserEvent", &handled, args, 2);
-				g_sending = false;
 				if (!handled.IsBoolean() || !handled.GetBoolean()) {
 					Scanner::CancelRequest();
 					if (Debug()) {
@@ -88,6 +70,13 @@ namespace WSA::ScannerButton
 					}
 				}
 			}
+		}
+
+		// Clicked.
+		class DecorateFunction : public RE::Scaleform::GFx::FunctionHandler
+		{
+		public:
+			void Call(const Params&) override { Decorate(); }
 		};
 
 		DecorateFunction* Function()
@@ -106,6 +95,7 @@ namespace WSA::ScannerButton
 		}
 		auto* const root = g_button.Movie();
 		if (!root) {
+			g_keyWasDown = true;  // a key held while the scanner opens doesn't count
 			return;
 		}
 		if (!g_button.Ensure(root, Label(), Function())) {
@@ -115,6 +105,9 @@ namespace WSA::ScannerButton
 		const bool outpostShown = g_button.Other(root, kOutpostIndex, &outpost) && MenuButton::Button::Shown(outpost);
 		const auto state = Scanner::OutpostButton();
 		const bool shown = outpostShown && !state.decorates;
-		g_button.Set(root, shown, state.enabled);
+		g_button.Set(root, shown, shown && state.enabled);
+		if (KeyPressed() && shown && state.enabled) {
+			Decorate();
+		}
 	}
 }
