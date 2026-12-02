@@ -47,6 +47,10 @@ namespace WSA::MenuButton
 			_index = -1;
 			_failed = false;
 			_synced = false;
+			_seenAt = std::chrono::steady_clock::now();
+			_frames = 0;
+		} else if (_frames < std::numeric_limits<std::uint32_t>::max()) {
+			++_frames;
 		}
 		return movie->asMovieRoot.get();
 	}
@@ -74,6 +78,9 @@ namespace WSA::MenuButton
 		if (_failed) {
 			return false;
 		}
+		if (_frames < 15 || std::chrono::steady_clock::now() - _seenAt < std::chrono::milliseconds(500)) {
+			return false;  // let the menu finish opening first
+		}
 		const auto fail = [&](std::string_view a_why) {
 			_failed = true;
 			if (!_loggedFailure) {
@@ -89,6 +96,13 @@ namespace WSA::MenuButton
 		}
 		_label = a_label;
 		_function = a_function;
+		const auto index = NumButtons(bar);
+		if (index < 0) {
+			return fail("the bar has no MyButtonManager.NumButtons");
+		}
+		if (index == 0) {
+			return false;  // the menu hasn't put its own buttons on the bar yet
+		}
 		Value data;
 		if (!Data(a_root, false, true, &data)) {
 			return fail("could not create its data");
@@ -97,10 +111,6 @@ namespace WSA::MenuButton
 		a_root->CreateObject(&button, kButtonClass);
 		if (!button.IsObject()) {
 			return fail("could not create a BasicButton");
-		}
-		const auto index = NumButtons(bar);
-		if (index < 0) {
-			return fail("the bar has no MyButtonManager.NumButtons");
 		}
 		const Value args[]{ button, data };
 		if (!bar.Invoke("AddButtonWithData", nullptr, args, 2) || NumButtons(bar) != index + 1) {

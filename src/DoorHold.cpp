@@ -84,7 +84,8 @@ namespace WSA::DoorHold
 		}
 		const bool aimed = Selection::AimedAtMovableDoor();
 		TrackHold(aimed);
-		if (g_hint.Ensure(root, Engine::Translate(s.openDoorLabel), Function())) {
+		// Made the first time you aim at such a door in this menu, not when the menu opens.
+		if ((aimed || g_hint.Made()) && g_hint.Ensure(root, Engine::Translate(s.openDoorLabel), Function())) {
 			g_hint.Set(root, aimed, aimed);
 			g_hint.SetKey(root, Engine::KeyName(s.openDoorHoldKey), true);
 		}

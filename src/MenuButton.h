@@ -20,8 +20,14 @@ namespace WSA::MenuButton
 		// when closed.
 		Root* Movie();
 
-		// Adds the button once per movie (hidden). False if it can't (logged once).
+		// Adds the button once per movie (hidden), but only once the menu has settled: at least half a
+		// second and 15 frames after it opened, with its own buttons on the bar. Making a button
+		// right after the menu opens crashed the game (inside the button's construction, second
+		// workshop session in a row). False until then, or if it can't (logged once).
 		bool Ensure(Root* a_root, const std::string& a_label, RE::Scaleform::GFx::FunctionHandler* a_function);
+
+		// Whether the button is on the bar in the current movie.
+		bool Made() const { return _index >= 0; }
 
 		// Shows or hides it, enabled or not, when that changes.
 		void Set(Root* a_root, bool a_shown, bool a_enabled);
@@ -45,6 +51,10 @@ namespace WSA::MenuButton
 		const char*  _event;
 		std::string  _label;
 		const void*  _movie{ nullptr };
+		// When the plugin first saw this movie, and how many frames since: buttons are only made once
+		// the menu has settled (see Ensure).
+		std::chrono::steady_clock::time_point _seenAt;
+		std::uint32_t _frames{ 0 };
 		RE::Scaleform::GFx::FunctionHandler* _function{ nullptr };
 		std::int32_t _index{ -1 };  // in the bar; -1 when not added
 		bool         _failed{ false };

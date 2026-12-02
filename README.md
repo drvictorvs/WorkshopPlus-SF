@@ -2,7 +2,7 @@
 
 An SFSE plugin for Starfield that opens the workshop from the hand scanner wherever you are: the same build mode you get when decorating your ship, in a city, a station, a cave or open ground. Open the scanner and press J (its Decorate button) or the outpost button with Shift held; you get workshop mode where you stand. The button alone still places outposts. And in workshop mode, the objects that were already there (furniture, containers, lights, doors, clutter) can be picked and moved like the ones you built.
 
-Status: 0.11.3. Opening the workshop anywhere works in game since 0.1.0, and selecting other objects since 0.2.0. Moving doors with E (0.3.5), Shift + outpost button and outposts first (0.4.0), and the buttons the plugin adds to the scanner and workshop menus (0.8.0) work, as do J for Decorate, moving what you built after its workshop was removed (0.9.2), holding E to open a door, and pack-ins. Autosave on entering workshop mode (0.10.0) and undo/redo of moves (0.11.3) are untested.
+Status: 0.11.4. Opening the workshop anywhere works in game since 0.1.0, and selecting other objects since 0.2.0. Moving doors with E (0.3.5), Shift + outpost button and outposts first (0.4.0), and the buttons the plugin adds to the scanner and workshop menus (0.8.0) work, as do J for Decorate, moving what you built after its workshop was removed (0.9.2), holding E to open a door, and pack-ins. Autosave on entering workshop mode (0.10.0) and undo/redo of moves (0.11.4) are untested.
 
 Requires [SFSE](https://www.nexusmods.com/starfield/mods/106) and [Address Library for SFSE Plugins](https://www.nexusmods.com/starfield/mods/3256). Built for Starfield 1.16.244. No plugin (ESM/ESP) needed.
 
