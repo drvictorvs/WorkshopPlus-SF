@@ -11,14 +11,12 @@ namespace WSA::Selection
 		using Filter = bool (*)(void* a_unused, void* a_engine, RE::TESObjectREFR* a_ref, void* a_unused2);
 		using RefTest = bool (*)(RE::TESObjectREFR* a_ref);
 		using ActionHandler = std::uint64_t (*)(void* a_event);
-		using PostEdit = void (*)();
 
 		Filter        g_filter{ nullptr };
 		RefTest       g_openableDoor{ nullptr };
 		using MenuFlags = std::uint32_t (*)(const std::uint32_t* a_handleA, const std::uint32_t* a_handleB);
 		MenuFlags     g_menuFlags{ nullptr };
 		ActionHandler g_actionHandler{ nullptr };
-		PostEdit      g_postEdit{ nullptr };
 
 		// Objects the plugin made a workshop's items, not moved yet: released when you look away.
 		struct Adopted
@@ -302,30 +300,6 @@ namespace WSA::Selection
 			return flags;
 		}
 
-				bool OpenKeyHeld()
-		{
-			return Engine::KeyHeld(Settings::Get().openDoorKey);
-		}
-
-		// The menu's "move" action (E). With the open-door key held and a door aimed at, it runs the
-		// menu's "open" action instead.
-		void MovePressed(void* a_event)
-		{
-			if (a_event && OpenKeyHeld()) {
-				static REL::Relocation<std::uint32_t*> pickHandle{ GameID::PickHandle };
-				const auto ref = Engine::FromHandle(*pickHandle);
-				if (ref && g_openableDoor(ref.get())) {
-					auto&      action = *reinterpret_cast<std::uint32_t*>(reinterpret_cast<std::uintptr_t>(a_event) + GameID::Offset::MenuAction);
-					const auto move = action;
-					action = GameID::kActionOpen;
-					g_actionHandler(a_event);
-					action = move;
-					return;
-				}
-			}
-			g_postEdit();
-		}
-
 		bool PickFilter(void* a_unused, void* a_engine, RE::TESObjectREFR* a_ref, void* a_unused2)
 		{
 			bool accepted = g_filter(a_unused, a_engine, a_ref, a_unused2);
@@ -385,13 +359,7 @@ namespace WSA::Selection
 				REX::INFO("Door move action hooks installed");
 			}
 
-			// Without this, doors can't be opened in workshop mode while they're selectable.
 			g_actionHandler = reinterpret_cast<ActionHandler>(GameID::MenuActionHandler.address());
-			if (IsJumpTo(GameID::kMoveJump, GameID::PostEditItem)) {
-				g_postEdit = reinterpret_cast<PostEdit>(GameID::PostEditItem.address());
-				REL::GetTrampoline().write_jmp<5>(Address(GameID::kMoveJump), &MovePressed);
-				REX::INFO("Open-door key hook installed");
-			}
 
 			// Only for the detailed log.
 			if (Settings::Get().debugLog && IsCallTo(GameID::kActionCall, GameID::MenuActionHandler) &&
@@ -402,5 +370,34 @@ namespace WSA::Selection
 			}
 		}
 		return true;
+	}
+
+	bool AimedAtMovableDoor()
+	{
+		static REL::Relocation<std::uint32_t*> pickHandle{ GameID::PickHandle };
+		const auto ref = Engine::FromHandle(*pickHandle);
+		return ref && MovableDoor(ref.get());
+	}
+
+	void OpenAimedDoor()
+	{
+		static REL::Relocation<std::uint32_t*> pickHandle{ GameID::PickHandle };
+		const auto ref = Engine::FromHandle(*pickHandle);
+		if (!ref || !g_openableDoor || !g_actionHandler || !g_openableDoor(ref.get())) {
+			return;
+		}
+		// The menu's action event: the handler reads only the action (at Offset::MenuAction).
+		struct ActionEvent
+		{
+			std::uint64_t pad0{ 0 };
+			std::uint32_t action{ 0 };
+			std::uint32_t pad1{ 0 };
+			std::uint64_t pad2[6]{};
+		} event;
+		event.action = GameID::kActionOpen;
+		if (Debug()) {
+			REX::INFO("Hold: opening {:08X}", Engine::FormID(ref.get()));
+		}
+		g_actionHandler(&event);
 	}
 }

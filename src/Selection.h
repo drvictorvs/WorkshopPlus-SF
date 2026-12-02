@@ -9,4 +9,10 @@ namespace WSA::Selection
 	// Patches the call workshop mode makes to its pick filter. Checks it first; returns false (and
 	// patches nothing) if it isn't the expected call.
 	bool Install();
+
+	// Whether the object aimed at in workshop mode is a door the plugin lets you move (so E moves it).
+	bool AimedAtMovableDoor();
+
+	// Runs the workshop menu's "open" action on the door aimed at (if it opens in place).
+	void OpenAimedDoor();
 }

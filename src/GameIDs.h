@@ -135,18 +135,20 @@ namespace WSA::GameID
 	inline constexpr std::uint32_t kActionMoveItemAlt = 0x400;  // the same, another variant
 
 	// void (const MenuActionEvent*). The workshop menu's action handler: reads the action at
-	// Offset::MenuAction. 1, 0x100 and 0x400 ("move", E) end in a jump to PostEditItem; 0x1000
+	// Offset::MenuAction. 1, 0x100 and 0x400 ("move", E) end in a jump to ID 121800, which posts EditItemEvent; 0x1000
 	// ("open") posts ActivateItemEvent for the aimed-at object.
 	inline constexpr REL::ID MenuActionHandler{ 96259 };
-	inline constexpr CallSite kMoveJump{ REL::ID(96259), 0x337, "workshop menu move action" };
 	// The two ways actions reach the handler: a call from ID 96258, and the jump in the menu's event
 	// sink thunk (ID 96291: add rcx, 0x10; jmp).
 	inline constexpr CallSite kActionCall{ REL::ID(96258), 0xC9, "workshop menu action call" };
 	inline constexpr CallSite kActionSinkJump{ REL::ID(96291), 0x4, "workshop menu action event" };
 	inline constexpr std::uint32_t kActionOpen = 0x1000;
 
-	// void (). Posts EditItemEvent for the aimed-at object if it's the workshop's item.
-	inline constexpr REL::ID PostEditItem{ 121800 };
+	// The main loop's menu update (ID 99438) calls the function that advances the open menus' movies
+	// (ID 130455: void (UI*, void*, void*)) twice; after it, the plugin adjusts the workshop menu.
+	inline constexpr REL::ID   AdvanceMenus{ 130455 };
+	inline constexpr CallSite  kAdvanceMenusA{ REL::ID(99438), 0x228, "menu update A" };
+	inline constexpr CallSite  kAdvanceMenusB{ REL::ID(99438), 0x2A1, "menu update B" };
 
 	// std::uint32_t (global): the handle of the object you aim at in workshop mode.
 	inline constexpr REL::ID PickHandle{ 928943 };

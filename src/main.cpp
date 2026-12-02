@@ -1,4 +1,5 @@
 #include "AddressCheck.h"
+#include "DoorHold.h"
 #include "Scanner.h"
 #include "Selection.h"
 #include "Settings.h"
@@ -18,7 +19,7 @@ namespace
 
 SFSE_PLUGIN_LOAD(const SFSE::LoadInterface* a_sfse)
 {
-	// Each patched call or jump takes 14 bytes of trampoline (up to 13 of them).
+	// Each patched call or jump takes 14 bytes of trampoline (up to 14 of them).
 	SFSE::Init(a_sfse, { .trampoline = true, .trampolineSize = 256 });
 
 	REX::INFO("{} {} loading", SFSE::GetPluginName(), SFSE::GetPluginVersion().string());
@@ -32,9 +33,9 @@ SFSE_PLUGIN_LOAD(const SFSE::LoadInterface* a_sfse)
 		REX::INFO("Detailed log on (bDebugLog = 1)");
 	}
 	REX::INFO("Workshop template {:08X}; decorate key {:#04X}", settings.workshopTemplate, settings.decorateKey);
-	REX::INFO("Selection: any object {}, loose items {}, statics {}, pack-ins {}, doors {}, load doors {}, open-door key {:#04X}, release unmoved {}",
+	REX::INFO("Selection: any object {}, loose items {}, statics {}, pack-ins {}, doors {}, load doors {}, hold to open {} ({:.2f} s, \"{}\"), release unmoved {}",
 		settings.selectAnyObject, settings.selectLooseItems, settings.selectStatics, settings.selectPackIns, settings.selectDoors,
-		settings.selectLoadDoors, settings.openDoorKey, settings.releaseUnmoved);
+		settings.selectLoadDoors, settings.holdToOpenDoor, settings.openDoorHoldTime, settings.openDoorLabel, settings.releaseUnmoved);
 
 	// Check every Address Library ID up front, so a missing one leaves the game untouched instead of
 	// ending it; then check the calls before patching them.
@@ -43,6 +44,9 @@ SFSE_PLUGIN_LOAD(const SFSE::LoadInterface* a_sfse)
 	if (g_active) {
 		const bool scanner = WSA::Scanner::Install();
 		const bool selection = WSA::Selection::Install();
+		if (selection) {
+			WSA::DoorHold::Install();
+		}
 		g_active = scanner || selection;
 	}
 	if (!g_active) {

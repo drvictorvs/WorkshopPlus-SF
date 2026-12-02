@@ -8,7 +8,6 @@ namespace WSA
 		// [General]
 		bool enabled{ true };
 
-		// Where the game would let you place an outpost beacon, use a workshop here instead.
 		// Hold this key (a Windows virtual-key code; 0x10 = Shift) with the scanner's outpost button to
 		// open a decorate workshop where you are instead of placing an outpost. 0: no key; the button
 		// opens a decorate workshop wherever the game would refuse an outpost.
@@ -36,9 +35,11 @@ namespace WSA
 		// Also load doors (to another location). Moving one doesn't move where you arrive through
 		// the door on the other side.
 		bool selectLoadDoors{ false };
-		// Hold this key (a Windows virtual-key code; 0x10 = Shift) and press E to open a door in
-		// workshop mode instead of moving it. 0: no key.
-		std::uint32_t openDoorKey{ 0x10 };
+		// In workshop mode, holding E on a door that E moves opens it instead (a hold label on the E
+		// button); the hold takes this many seconds after the button's own short start delay.
+		bool        holdToOpenDoor{ true };
+		float       openDoorHoldTime{ 0.15f };
+		std::string openDoorLabel{ "Open" };
 		// Objects you only looked at stop being the workshop's when you look away.
 		bool releaseUnmoved{ true };
 

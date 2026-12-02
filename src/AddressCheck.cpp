@@ -140,7 +140,8 @@ namespace WSA::Address
 				{ GameID::MenuActionHandler.id(), "workshop menu action handler" },
 				{ GameID::kActionCall.function.id(), GameID::kActionCall.name },
 				{ GameID::kActionSinkJump.function.id(), GameID::kActionSinkJump.name },
-				{ GameID::PostEditItem.id(), "post EditItemEvent" },
+				{ GameID::AdvanceMenus.id(), "advance menus" },
+				{ GameID::kAdvanceMenusA.function.id(), GameID::kAdvanceMenusA.name },
 				{ GameID::PickHandle.id(), "workshop pick handle" },
 			};
 			bool all = true;

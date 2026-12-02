@@ -7,7 +7,9 @@ namespace WSA
 		enum class Kind
 		{
 			Bool,
-			Number
+			Number,
+			Float,
+			String
 		};
 
 		struct Option
@@ -48,6 +50,27 @@ namespace WSA
 
 		void Set(const Option& a_opt, const std::string& a_value)
 		{
+			if (a_opt.kind == Kind::String) {
+				auto text = a_value;
+				if (text.size() >= 2 && text.front() == '"' && text.back() == '"') {
+					text = text.substr(1, text.size() - 2);
+				}
+				*static_cast<std::string*>(a_opt.target) = text;
+				return;
+			}
+			if (a_opt.kind == Kind::Float) {
+				try {
+					std::size_t used = 0;
+					const auto  f = std::stof(a_value, &used);
+					if (used == a_value.size() && f >= 0.0f) {
+						*static_cast<float*>(a_opt.target) = f;
+						return;
+					}
+				} catch (...) {
+				}
+				REX::WARN("Ignoring {} = {} in [{}]: not a number", a_opt.key, a_value, a_opt.section);
+				return;
+			}
 			const auto v = ParseNumber(a_value);
 			if (!v || *v > 0xFFFFFFFF) {
 				REX::WARN("Ignoring {} = {} in [{}]: not a number", a_opt.key, a_value, a_opt.section);
@@ -59,6 +82,8 @@ namespace WSA
 				break;
 			case Kind::Number:
 				*static_cast<std::uint32_t*>(a_opt.target) = static_cast<std::uint32_t>(*v);
+				break;
+			default:
 				break;
 			}
 		}
@@ -77,7 +102,9 @@ namespace WSA
 			{ "Selection", "bSelectPackIns", Kind::Bool, &selectPackIns },
 			{ "Selection", "bSelectDoors", Kind::Bool, &selectDoors },
 			{ "Selection", "bSelectLoadDoors", Kind::Bool, &selectLoadDoors },
-			{ "Selection", "iOpenDoorKey", Kind::Number, &openDoorKey },
+			{ "Selection", "bHoldToOpenDoor", Kind::Bool, &holdToOpenDoor },
+			{ "Selection", "fOpenDoorHoldTime", Kind::Float, &openDoorHoldTime },
+			{ "Selection", "sOpenDoorLabel", Kind::String, &openDoorLabel },
 			{ "Selection", "bReleaseUnmoved", Kind::Bool, &releaseUnmoved },
 		};
 
