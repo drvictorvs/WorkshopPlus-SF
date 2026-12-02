@@ -82,6 +82,25 @@ namespace WSA::GameID
 	// workshop code passes false.
 	inline constexpr REL::ID GetLinkedRef{ 44922 };
 
+	// Extra data 0x4D: the references linked to this one (its linked-ref children), as 121522 reads
+	// it: count u32 at +0x18; the array is at +0x28 itself when the i32 at +0x20 is negative, else
+	// +0x28 points to it. Entries are 16 bytes: the child's handle (u32) at +0, the keyword it links
+	// with at +8.
+	inline constexpr std::uint8_t kExtraLinkedChildren = 0x4D;
+
+	// WorkshopStackedItemParentKEYWORD (Starfield.esm): an item standing on another links to it with
+	// this; moving the one below moves it too.
+	inline constexpr std::uint32_t kStackedItemParentKeyword = 0x001C5EDD;
+
+	// void (TESObjectREFR*, const ObjectRefHandle& target, TESObjectCELL*, TESWorldSpace*,
+	//       const NiPoint3& position, const NiPoint3& angle). The engine's MoveTo (as in DropOverhaul-SF;
+	// the plugin moved its workshop with it in 0.1.0-0.2.0).
+	inline constexpr REL::ID MoveTo{ 118176 };
+
+	// TESObjectREFR virtual GetDisplayFullName (slot 0xF2, ID 63163 in its vtable): the name shown in
+	// game, custom names (extra 0x96) first.
+	inline constexpr std::size_t kDisplayNameSlot = 0xF2;
+
 	// BSExtraData* (ExtraDataList*, std::uint8_t type). Same as in More Informative Console.
 	inline constexpr REL::ID GetExtraData{ 37878 };
 
@@ -138,6 +157,20 @@ namespace WSA::GameID
 		inline constexpr std::ptrdiff_t SaveRequestKind = 0x54;
 	}
 	inline constexpr std::uint32_t kSaveTaskAutosave = 0x1;
+
+	// The workshop engine runs each event as a BSService command (TCmd<lambda, Event>); slot 1 runs
+	// it: service = cmd+0x10, and if allowed, the service's state (+0x490) handles the event (edit:
+	// state slot 0xC8; commit 0xB8; cancel 0xB0).
+	inline constexpr REL::ID EditItemCommandVtable{ 466522 };
+	inline constexpr REL::ID CommitCommandVtable{ 466568 };
+	inline constexpr REL::ID CancelCommandVtable{ 466554 };
+	// WorkshopEngine::StateIdle's vtable: the engine waits for the next action (nothing being moved).
+	inline constexpr REL::ID StateIdleVtable{ 466669 };
+	namespace Offset
+	{
+		inline constexpr std::ptrdiff_t CommandService = 0x10;
+		inline constexpr std::ptrdiff_t ServiceState = 0x490;
+	}
 	inline constexpr std::uint32_t kSaveRequestAutosave = 3;
 
 	inline constexpr std::uint32_t kActionMove = 0x1;

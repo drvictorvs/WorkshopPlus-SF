@@ -84,6 +84,19 @@ namespace WSA::Engine
 	// Rebuilds workshop mode's item table for a_workshop (its WorkshopItemKeyword children).
 	void RebuildItemTable(RE::TESObjectREFR* a_workshop);
 
+	// The reference linked from a_ref with a keyword (form ID), or null; and setting it (null unlinks).
+	RE::TESObjectREFR* LinkedRef(const RE::TESObjectREFR* a_ref, std::uint32_t a_keyword);
+	void               SetLinkedRef(RE::TESObjectREFR* a_ref, RE::TESObjectREFR* a_target, std::uint32_t a_keyword);
+
+	// Handles of the references linked to a_ref with a keyword (form ID).
+	std::vector<std::uint32_t> LinkedChildren(const RE::TESObjectREFR* a_ref, std::uint32_t a_keyword);
+
+	// The name shown in game (may be empty).
+	std::string DisplayName(RE::TESObjectREFR* a_ref);
+
+	// Moves a reference to a position and angle in the cell or worldspace where it is.
+	void MoveTo(RE::TESObjectREFR* a_ref, const Vec3& a_position, const Vec3& a_angle);
+
 	// The workshop in use in workshop mode, or null.
 	RE::TESObjectREFR* WorkshopInUse();
 

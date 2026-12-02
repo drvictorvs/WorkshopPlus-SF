@@ -2,6 +2,7 @@
 
 #include "DoorHold.h"
 #include "GameIDs.h"
+#include "History.h"
 #include "Scanner.h"
 #include "ScannerButton.h"
 
@@ -18,6 +19,7 @@ namespace WSA::MenuTick
 		bool    g_scanner{ false };
 		bool    g_doorHold{ false };
 		bool    g_scannerButton{ false };
+		bool    g_history{ false };
 
 		void Tick()
 		{
@@ -29,6 +31,9 @@ namespace WSA::MenuTick
 			}
 			if (g_scannerButton) {
 				ScannerButton::Update();
+			}
+			if (g_history) {
+				History::Update();
 			}
 		}
 
@@ -65,9 +70,9 @@ namespace WSA::MenuTick
 		}
 	}
 
-	bool Install(bool a_scanner, bool a_doorHold, bool a_scannerButton)
+	bool Install(bool a_scanner, bool a_doorHold, bool a_scannerButton, bool a_history)
 	{
-		if (!a_scanner && !a_doorHold) {
+		if (!a_scanner && !a_doorHold && !a_history) {
 			return false;
 		}
 		const auto targetA = CallTarget(GameID::kAdvanceMenusA);
@@ -78,13 +83,14 @@ namespace WSA::MenuTick
 		g_scanner = a_scanner;
 		g_doorHold = a_doorHold;
 		g_scannerButton = a_scanner && a_scannerButton;
+		g_history = a_history;
 		g_nextA = reinterpret_cast<Advance>(targetA);
 		g_nextB = reinterpret_cast<Advance>(targetB);
 		auto& trampoline = REL::GetTrampoline();
 		trampoline.write_call<5>(GameID::kAdvanceMenusA.function.address() + GameID::kAdvanceMenusA.offset, &AdvanceMenusA);
 		trampoline.write_call<5>(GameID::kAdvanceMenusB.function.address() + GameID::kAdvanceMenusB.offset, &AdvanceMenusB);
-		REX::INFO("Menu hooks installed (workshop removal {}, hold to open {}, scanner Decorate button {})", a_scanner, a_doorHold,
-			g_scannerButton);
+		REX::INFO("Menu hooks installed (workshop removal {}, hold to open {}, scanner Decorate button {}, history {})", a_scanner,
+			a_doorHold, g_scannerButton, g_history);
 		return true;
 	}
 }

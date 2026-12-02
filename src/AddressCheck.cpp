@@ -147,6 +147,11 @@ namespace WSA::Address
 				{ GameID::SetDisabledFlag.id(), "TESObjectREFR disabled flag" },
 				{ GameID::SaveLoadManager.id(), "BGSSaveLoadManager singleton" },
 				{ GameID::SaveAllowed.id(), "save allowed test" },
+				{ GameID::EditItemCommandVtable.id(), "workshop edit command vtable" },
+				{ GameID::CommitCommandVtable.id(), "workshop commit command vtable" },
+				{ GameID::CancelCommandVtable.id(), "workshop cancel command vtable" },
+				{ GameID::StateIdleVtable.id(), "workshop idle state vtable" },
+				{ GameID::MoveTo.id(), "TESObjectREFR MoveTo" },
 			};
 			bool all = true;
 			for (const auto& need : needs) {

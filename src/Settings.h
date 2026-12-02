@@ -36,6 +36,16 @@ namespace WSA
 		// 0 = none). Its name is added to the label.
 		std::uint32_t decorateButtonKey{ 0x4A };
 
+		// [History]
+		// Undo and redo of moves in workshop mode (Ctrl+Z, Ctrl+Y), and the history panel: how many
+		// lines, its font size, and its top-left corner on the 1920x1080 menu.
+		bool          history{ true };
+		bool          historyWindow{ true };
+		std::uint32_t historyLines{ 10 };
+		std::uint32_t historyFontSize{ 16 };
+		float         historyX{ 50.0F };
+		float         historyY{ 300.0F };
+
 		// [Selection]
 		// In workshop mode, objects that aren't the workshop's can be picked and moved.
 		bool selectAnyObject{ true };

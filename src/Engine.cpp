@@ -203,6 +203,70 @@ namespace WSA::Engine
 		setLinkedRef(a_ref, a_workshop, *keyword, true);
 	}
 
+	RE::TESObjectREFR* LinkedRef(const RE::TESObjectREFR* a_ref, std::uint32_t a_keyword)
+	{
+		auto* const extra = At<void*>(a_ref, RefExtraData);
+		auto* const keyword = LookupForm(a_keyword);
+		if (!extra || !keyword) {
+			return nullptr;
+		}
+		static REL::Relocation<RE::TESObjectREFR* (*)(void*, const void*, bool)> getLinkedRef{ GetLinkedRef };
+		return getLinkedRef(extra, keyword, false);
+	}
+
+	void SetLinkedRef(RE::TESObjectREFR* a_ref, RE::TESObjectREFR* a_target, std::uint32_t a_keyword)
+	{
+		auto* const keyword = LookupForm(a_keyword);
+		if (!keyword) {
+			return;
+		}
+		static REL::Relocation<void (*)(RE::TESObjectREFR*, RE::TESObjectREFR*, void*, bool)> setLinkedRef{ GameID::SetLinkedRef };
+		setLinkedRef(a_ref, a_target, keyword, true);
+	}
+
+	std::vector<std::uint32_t> LinkedChildren(const RE::TESObjectREFR* a_ref, std::uint32_t a_keyword)
+	{
+		std::vector<std::uint32_t> handles;
+		auto* const                keyword = LookupForm(a_keyword);
+		auto* const                children = FindExtra(a_ref, kExtraLinkedChildren);
+		if (!keyword || !children) {
+			return handles;
+		}
+		const auto count = At<std::uint32_t>(children, 0x18);
+		const auto inlineFlag = At<std::int32_t>(children, 0x20);
+		const auto* entries = inlineFlag < 0 ? reinterpret_cast<const std::byte*>(children) + 0x28 :
+		                                       At<const std::byte*>(children, 0x28);
+		if (!entries || count > 4096) {
+			return handles;
+		}
+		for (std::uint32_t i = 0; i < count; ++i) {
+			const auto* entry = entries + i * 0x10;
+			if (*reinterpret_cast<void* const*>(entry + 8) == keyword) {
+				handles.push_back(*reinterpret_cast<const std::uint32_t*>(entry));
+			}
+		}
+		return handles;
+	}
+
+	std::string DisplayName(RE::TESObjectREFR* a_ref)
+	{
+		using func_t = const char* (*)(RE::TESObjectREFR*);
+		const auto  name = (*reinterpret_cast<func_t**>(a_ref))[kDisplayNameSlot](a_ref);
+		return name ? name : "";
+	}
+
+	void MoveTo(RE::TESObjectREFR* a_ref, const Vec3& a_position, const Vec3& a_angle)
+	{
+		const auto [cell, worldSpace] = WhereIs(a_ref);
+		if (!cell) {
+			return;
+		}
+		const auto handle = InvalidHandle();
+		using func_t = void (*)(RE::TESObjectREFR*, const std::uint32_t*, void*, void*, const Vec3*, const Vec3*);
+		static REL::Relocation<func_t> moveTo{ GameID::MoveTo };
+		moveTo(a_ref, &handle, cell, worldSpace, &a_position, &a_angle);
+	}
+
 	void RebuildItemTable(RE::TESObjectREFR* a_workshop)
 	{
 		static REL::Relocation<std::uint32_t*> builtFor{ ItemTableWorkshopHandle };

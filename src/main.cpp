@@ -1,4 +1,5 @@
 #include "AddressCheck.h"
+#include "History.h"
 #include "MenuTick.h"
 #include "Scanner.h"
 #include "Selection.h"
@@ -45,7 +46,8 @@ SFSE_PLUGIN_LOAD(const SFSE::LoadInterface* a_sfse)
 	if (g_active) {
 		const bool scanner = WSA::Scanner::Install();
 		const bool selection = WSA::Selection::Install();
-		WSA::MenuTick::Install(scanner, selection && settings.holdToOpenDoor, settings.decorateButton);
+		const bool history = settings.history && WSA::History::Install();
+		WSA::MenuTick::Install(scanner, selection && settings.holdToOpenDoor, settings.decorateButton, history);
 		g_active = scanner || selection;
 	}
 	if (!g_active) {
