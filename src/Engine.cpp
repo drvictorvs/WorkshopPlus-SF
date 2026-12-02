@@ -218,6 +218,19 @@ namespace WSA::Engine
 		return *reinterpret_cast<RE::TESObjectREFR**>(data.address() + GameID::Offset::EngineWorkshop);
 	}
 
+	bool RequestAutosave()
+	{
+		static REL::Relocation<void**>                   singleton{ GameID::SaveLoadManager };
+		static REL::Relocation<bool (*)(void*, bool)>   allowed{ GameID::SaveAllowed };
+		auto* const                                       manager = *singleton;
+		if (!manager || !allowed(manager, false)) {
+			return false;
+		}
+		At<std::uint32_t>(manager, GameID::Offset::SaveRequestKind) = GameID::kSaveRequestAutosave;
+		At<std::uint32_t>(manager, GameID::Offset::SaveQueuedTasks) |= GameID::kSaveTaskAutosave;
+		return true;
+	}
+
 	void Remove(RE::TESObjectREFR* a_ref)
 	{
 		if (!a_ref || IsDeleted(a_ref)) {

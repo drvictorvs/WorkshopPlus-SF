@@ -145,6 +145,8 @@ namespace WSA::Address
 				{ GameID::PickHandle.id(), "workshop pick handle" },
 				{ GameID::EngineData.id(), "workshop engine data" },
 				{ GameID::SetDisabledFlag.id(), "TESObjectREFR disabled flag" },
+				{ GameID::SaveLoadManager.id(), "BGSSaveLoadManager singleton" },
+				{ GameID::SaveAllowed.id(), "save allowed test" },
 			};
 			bool all = true;
 			for (const auto& need : needs) {

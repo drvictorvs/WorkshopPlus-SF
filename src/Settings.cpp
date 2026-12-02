@@ -96,6 +96,7 @@ namespace WSA
 			{ "General", "iDecorateKey", Kind::Number, &decorateKey },
 			{ "General", "iWorkshopTemplate", Kind::Number, &workshopTemplate },
 			{ "General", "bRemoveWorkshop", Kind::Bool, &removeWorkshop },
+			{ "General", "iAutosaveOnWorkshop", Kind::Number, &autosaveOnWorkshop },
 			{ "General", "bDebugLog", Kind::Bool, &debugLog },
 			{ "Scanner", "bDecorateButton", Kind::Bool, &decorateButton },
 			{ "Scanner", "sDecorateLabel", Kind::String, &decorateLabel },

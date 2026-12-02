@@ -87,6 +87,9 @@ namespace WSA::Engine
 	// The workshop in use in workshop mode, or null.
 	RE::TESObjectREFR* WorkshopInUse();
 
+	// Queues an autosave the way the game does; false if the game doesn't allow saving right now.
+	bool RequestAutosave();
+
 	// Disables a reference and marks it deleted (as Papyrus Delete does, without its removal task).
 	void Remove(RE::TESObjectREFR* a_ref);
 

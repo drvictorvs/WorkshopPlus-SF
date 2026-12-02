@@ -20,6 +20,10 @@ namespace WSA
 		//   0x002C60E9  OutpostBeaconActivator           (all outpost categories; the beacon model)
 		std::uint32_t workshopTemplate{ 0x002EF273 };
 
+		// Autosave when workshop mode starts: 0 never, 1 when it starts on the plugin's workshop
+		// (decorating anywhere), 2 any workshop (ship, outpost, decorating).
+		std::uint32_t autosaveOnWorkshop{ 1 };
+
 		// Remove the plugin's workshop when workshop mode ends on it (what was built stays). 0 leaves
 		// it in place, and the scanner opens it again in that area.
 		bool removeWorkshop{ true };

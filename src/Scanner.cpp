@@ -29,6 +29,36 @@ namespace WSA::Scanner
 			return at && std::chrono::steady_clock::now() - *at < std::chrono::seconds(2);
 		}
 
+		bool IsPluginWorkshop(RE::TESObjectREFR* a_ref);
+
+		// Autosave when workshop mode starts (iAutosaveOnWorkshop): the workshop of the last frame, and
+		// until when to keep asking if the game doesn't allow a save right then.
+		std::uint32_t                                        g_lastWorkshop{ 0 };
+		std::optional<std::chrono::steady_clock::time_point> g_autosaveUntil;
+
+		void Autosave(RE::TESObjectREFR* a_current, std::uint32_t a_currentID)
+		{
+			const auto mode = Settings::Get().autosaveOnWorkshop;
+			if (a_currentID != g_lastWorkshop) {
+				g_lastWorkshop = a_currentID;
+				const bool wanted = a_current && (mode >= 2 || (mode == 1 && IsPluginWorkshop(a_current)));
+				g_autosaveUntil.reset();
+				if (wanted) {
+					g_autosaveUntil = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+				}
+			}
+			if (!g_autosaveUntil) {
+				return;
+			}
+			if (Engine::RequestAutosave()) {
+				g_autosaveUntil.reset();
+				REX::INFO("Autosave requested: workshop mode on {:08X}", a_currentID);
+			} else if (std::chrono::steady_clock::now() > *g_autosaveUntil) {
+				g_autosaveUntil.reset();
+				REX::INFO("No autosave: the game didn't allow saving after workshop mode started on {:08X}", a_currentID);
+			}
+		}
+
 		// The outpost button as the scanner last asked about it.
 		Scanner::OutpostButtonState g_button;
 
@@ -263,11 +293,15 @@ namespace WSA::Scanner
 	void Update()
 	{
 		const auto& s = Settings::Get();
-		if (!s.enabled || !s.removeWorkshop) {
+		if (!s.enabled) {
 			return;
 		}
 		auto* const current = Engine::WorkshopInUse();
 		const auto  currentID = current ? Engine::FormID(current) : 0;
+		Autosave(current, currentID);
+		if (!s.removeWorkshop) {
+			return;
+		}
 		if (g_inUse && g_inUse != currentID) {
 			// Workshop mode ended (or moved to another workshop): the plugin's workshop goes.
 			auto* const workshop = reinterpret_cast<RE::TESObjectREFR*>(Engine::LookupForm(g_inUse));

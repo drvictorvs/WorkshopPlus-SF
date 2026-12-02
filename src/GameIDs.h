@@ -132,6 +132,14 @@ namespace WSA::GameID
 	inline constexpr REL::ID   MenuActionFlags{ 90236 };
 	inline constexpr CallSite  kMenuFlagsA{ REL::ID(90241), 0x1E, "workshop menu action list" };
 	inline constexpr CallSite  kMenuFlagsB{ REL::ID(95866), 0x2C, "workshop menu action list (2)" };
+	namespace Offset
+	{
+		inline constexpr std::ptrdiff_t SaveQueuedTasks = 0x50;
+		inline constexpr std::ptrdiff_t SaveRequestKind = 0x54;
+	}
+	inline constexpr std::uint32_t kSaveTaskAutosave = 0x1;
+	inline constexpr std::uint32_t kSaveRequestAutosave = 3;
+
 	inline constexpr std::uint32_t kActionMove = 0x1;
 	inline constexpr std::uint32_t kActionMoveItem = 0x100;     // for the workshop's own items
 	inline constexpr std::uint32_t kActionMoveItemAlt = 0x400;  // the same, another variant
@@ -162,6 +170,13 @@ namespace WSA::GameID
 	// void (TESObjectREFR*, bool): sets or clears the reference's disabled flag (in-game flags +0x2C
 	// bit 0) and records the change for the save. Part of Papyrus Delete (118266), before SetDelete.
 	inline constexpr REL::ID SetDisabledFlag{ 63305 };
+
+	// BGSSaveLoadManager* (CommonLibSF's singleton ID). The game requests an autosave by setting bit
+	// 0x1 of its queued tasks (+0x50), after setting +0x54 to 3, each only if SaveAllowed(manager,
+	// false) says so (IDs 65988, 88689, 93638, 95846 do exactly this).
+	inline constexpr REL::ID SaveLoadManager{ 883588 };
+	// bool (BGSSaveLoadManager*, bool). CommonLibSF calls it IsLoadingAllowed.
+	inline constexpr REL::ID SaveAllowed{ 98657 };
 
 	// ---- Forms -----------------------------------------------------------------------------------
 
