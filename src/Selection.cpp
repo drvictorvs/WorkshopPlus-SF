@@ -184,14 +184,6 @@ namespace WSA::Selection
 			}
 		}
 
-		// The filter also accepts doors that aren't the workshop's (so you can open them in workshop
-		// mode), but only the workshop's items can be moved.
-		bool OpenableOnly(RE::TESObjectREFR* a_ref)
-		{
-			auto* const base = Engine::BaseObject(a_ref);
-			return base && Engine::FormType(base) == GameID::FormType::Door && !Engine::LiveOwningWorkshop(a_ref);
-		}
-
 		// Debug log for an object linked to a workshop that the menu shows, each time the result
 		// changes: whether workshop mode lets you move it, and the parts of that test (see
 		// GameID::IsWorkshopItem).
@@ -335,7 +327,10 @@ namespace WSA::Selection
 				return accepted;
 			}
 
-			if ((!accepted || OpenableOnly(a_ref)) && Settings::Get().selectAnyObject) {
+			// Refused, or accepted without being the workshop's item (doors to open, crafting stations,
+			// things built in a workshop since removed): only the workshop's items can be moved.
+			static REL::Relocation<RefTest> isItem{ GameID::IsWorkshopItem };
+			if ((!accepted || !isItem(a_ref)) && Settings::Get().selectAnyObject) {
 				if (const auto* why = Refusal(a_ref, workshop)) {
 					LogRefusal(a_ref, why);
 				} else {
