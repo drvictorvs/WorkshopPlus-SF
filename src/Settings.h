@@ -20,6 +20,10 @@ namespace WSA
 		//   0x002C60E9  OutpostBeaconActivator           (all outpost categories; the beacon model)
 		std::uint32_t workshopTemplate{ 0x002EF273 };
 
+		// Remove the plugin's workshop when workshop mode ends on it (what was built stays). 0 leaves
+		// it in place, and the scanner opens it again in that area.
+		bool removeWorkshop{ true };
+
 		// [Scanner]
 		// A Decorate button on the hand scanner, next to the outpost button, with this label (the
 		// decorate key's name is added for Shift, Ctrl and Alt).

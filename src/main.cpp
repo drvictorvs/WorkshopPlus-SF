@@ -32,8 +32,8 @@ SFSE_PLUGIN_LOAD(const SFSE::LoadInterface* a_sfse)
 	if (settings.debugLog) {
 		REX::INFO("Detailed log on (bDebugLog = 1)");
 	}
-	REX::INFO("Workshop template {:08X}; decorate key {:#04X}; scanner Decorate button {} (\"{}\")", settings.workshopTemplate,
-		settings.decorateKey, settings.decorateButton, settings.decorateLabel);
+	REX::INFO("Workshop template {:08X}; remove after use {}; decorate key {:#04X}; scanner Decorate button {} (\"{}\")",
+		settings.workshopTemplate, settings.removeWorkshop, settings.decorateKey, settings.decorateButton, settings.decorateLabel);
 	REX::INFO("Selection: any object {}, loose items {}, statics {}, pack-ins {}, doors {}, load doors {}, hold to open {} ({:.2f} s, \"{}\"), release unmoved {}",
 		settings.selectAnyObject, settings.selectLooseItems, settings.selectStatics, settings.selectPackIns, settings.selectDoors,
 		settings.selectLoadDoors, settings.holdToOpenDoor, settings.openDoorHoldTime, settings.openDoorLabel, settings.releaseUnmoved);
@@ -45,7 +45,7 @@ SFSE_PLUGIN_LOAD(const SFSE::LoadInterface* a_sfse)
 	if (g_active) {
 		const bool scanner = WSA::Scanner::Install();
 		const bool selection = WSA::Selection::Install();
-		WSA::MenuTick::Install(selection && settings.holdToOpenDoor, scanner && settings.decorateButton);
+		WSA::MenuTick::Install(scanner, selection && settings.holdToOpenDoor, settings.decorateButton);
 		g_active = scanner || selection;
 	}
 	if (!g_active) {

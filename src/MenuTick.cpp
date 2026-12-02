@@ -2,6 +2,7 @@
 
 #include "DoorHold.h"
 #include "GameIDs.h"
+#include "Scanner.h"
 #include "ScannerButton.h"
 
 namespace WSA::MenuTick
@@ -10,13 +11,19 @@ namespace WSA::MenuTick
 	{
 		using Advance = void (*)(void* a_ui, void* a_arg2, void* a_arg3);
 
-		Advance g_advance{ nullptr };
+		// What each call site called before the plugin: the game's function, or another mod's hook on
+		// the same call, which then still runs.
+		Advance g_nextA{ nullptr };
+		Advance g_nextB{ nullptr };
+		bool    g_scanner{ false };
 		bool    g_doorHold{ false };
 		bool    g_scannerButton{ false };
 
-		void AdvanceMenus(void* a_ui, void* a_arg2, void* a_arg3)
+		void Tick()
 		{
-			g_advance(a_ui, a_arg2, a_arg3);
+			if (g_scanner) {
+				Scanner::Update();
+			}
 			if (g_doorHold) {
 				DoorHold::Update();
 			}
@@ -25,36 +32,59 @@ namespace WSA::MenuTick
 			}
 		}
 
-		bool IsCallTo(const GameID::CallSite& a_site)
+		void AdvanceMenusA(void* a_ui, void* a_arg2, void* a_arg3)
+		{
+			g_nextA(a_ui, a_arg2, a_arg3);
+			Tick();
+		}
+
+		void AdvanceMenusB(void* a_ui, void* a_arg2, void* a_arg3)
+		{
+			g_nextB(a_ui, a_arg2, a_arg3);
+			Tick();
+		}
+
+		// The call's current target, or 0 if the site isn't a call. A target other than the game's
+		// function means another mod hooks the same call; the plugin calls through it.
+		std::uintptr_t CallTarget(const GameID::CallSite& a_site)
 		{
 			const auto   address = a_site.function.address() + a_site.offset;
 			const auto*  bytes = reinterpret_cast<const std::uint8_t*>(address);
 			std::int32_t rel = 0;
 			std::memcpy(&rel, bytes + 1, sizeof(rel));
-			if (bytes[0] != 0xE8 || address + 5 + rel != GameID::AdvanceMenus.address()) {
-				REX::ERROR("The {} call (ID {} + {:#X}) is not the expected call (ID {})", a_site.name, a_site.function.id(), a_site.offset,
-					GameID::AdvanceMenus.id());
-				return false;
+			if (bytes[0] != 0xE8) {
+				REX::ERROR("The {} site (ID {} + {:#X}) is not a call", a_site.name, a_site.function.id(), a_site.offset);
+				return 0;
 			}
-			return true;
+			const auto target = address + 5 + rel;
+			if (target != GameID::AdvanceMenus.address()) {
+				REX::INFO("The {} call (ID {} + {:#X}) goes to {:#X}, not the game's function (ID {}): another mod hooks it; the plugin calls through it",
+					a_site.name, a_site.function.id(), a_site.offset, target, GameID::AdvanceMenus.id());
+			}
+			return target;
 		}
 	}
 
-	bool Install(bool a_doorHold, bool a_scannerButton)
+	bool Install(bool a_scanner, bool a_doorHold, bool a_scannerButton)
 	{
-		if (!a_doorHold && !a_scannerButton) {
+		if (!a_scanner && !a_doorHold) {
 			return false;
 		}
-		if (!IsCallTo(GameID::kAdvanceMenusA) || !IsCallTo(GameID::kAdvanceMenusB)) {
+		const auto targetA = CallTarget(GameID::kAdvanceMenusA);
+		const auto targetB = CallTarget(GameID::kAdvanceMenusB);
+		if (!targetA || !targetB) {
 			return false;
 		}
+		g_scanner = a_scanner;
 		g_doorHold = a_doorHold;
-		g_scannerButton = a_scannerButton;
-		g_advance = reinterpret_cast<Advance>(GameID::AdvanceMenus.address());
-		for (const auto* site : { &GameID::kAdvanceMenusA, &GameID::kAdvanceMenusB }) {
-			REL::GetTrampoline().write_call<5>(site->function.address() + site->offset, &AdvanceMenus);
-		}
-		REX::INFO("Menu hooks installed (hold to open {}, scanner Decorate button {})", a_doorHold, a_scannerButton);
+		g_scannerButton = a_scanner && a_scannerButton;
+		g_nextA = reinterpret_cast<Advance>(targetA);
+		g_nextB = reinterpret_cast<Advance>(targetB);
+		auto& trampoline = REL::GetTrampoline();
+		trampoline.write_call<5>(GameID::kAdvanceMenusA.function.address() + GameID::kAdvanceMenusA.offset, &AdvanceMenusA);
+		trampoline.write_call<5>(GameID::kAdvanceMenusB.function.address() + GameID::kAdvanceMenusB.offset, &AdvanceMenusB);
+		REX::INFO("Menu hooks installed (workshop removal {}, hold to open {}, scanner Decorate button {})", a_scanner, a_doorHold,
+			g_scannerButton);
 		return true;
 	}
 }

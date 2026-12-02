@@ -81,6 +81,15 @@ namespace WSA::Engine
 	// Rebuilds workshop mode's item table for a_workshop (its WorkshopItemKeyword children).
 	void RebuildItemTable(RE::TESObjectREFR* a_workshop);
 
+	// The workshop in use in workshop mode, or null.
+	RE::TESObjectREFR* WorkshopInUse();
+
+	// Disables a reference and marks it deleted (as Papyrus Delete does, without its removal task).
+	void Remove(RE::TESObjectREFR* a_ref);
+
+	// The workshop a reference is linked to as an item, unless that workshop was removed.
+	RE::TESObjectREFR* LiveOwningWorkshop(const RE::TESObjectREFR* a_ref);
+
 	// Creates a reference to a_base at a_at's position, facing its way (upright), in its cell (what the console's
 	// placement commands do). Returns its handle, or the invalid handle.
 	std::uint32_t PlaceAt(RE::TESForm* a_base, const RE::TESObjectREFR* a_at);

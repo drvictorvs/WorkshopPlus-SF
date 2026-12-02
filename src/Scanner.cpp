@@ -22,6 +22,9 @@ namespace WSA::Scanner
 		// The scanner's Decorate button was used; the outpost request it sends is for decorating.
 		bool g_decorateRequested{ false };
 
+		// The plugin's workshop in use in workshop mode, removed when workshop mode ends on it.
+		std::uint32_t g_inUse{ 0 };
+
 		bool Debug() { return Settings::Get().debugLog; }
 
 		// The game would show a refusal (no workshop here, no outpost allowed). The plugin opens its
@@ -225,6 +228,34 @@ namespace WSA::Scanner
 		}
 		REX::INFO("Scanner hooks installed (5 calls)");
 		return true;
+	}
+
+	void Update()
+	{
+		const auto& s = Settings::Get();
+		if (!s.enabled || !s.removeWorkshop) {
+			return;
+		}
+		auto* const current = Engine::WorkshopInUse();
+		const auto  currentID = current ? Engine::FormID(current) : 0;
+		if (g_inUse && g_inUse != currentID) {
+			// Workshop mode ended (or moved to another workshop): the plugin's workshop goes.
+			auto* const workshop = reinterpret_cast<RE::TESObjectREFR*>(Engine::LookupForm(g_inUse));
+			if (workshop && !Engine::IsDeleted(workshop)) {
+				Engine::Remove(workshop);
+				REX::INFO("Removed workshop {:08X}: workshop mode ended", g_inUse);
+			}
+			if (g_workshop && Engine::FormID(g_workshop.get()) == g_inUse) {
+				g_workshop = {};
+			}
+			g_inUse = 0;
+		}
+		if (!g_inUse && current && IsPluginWorkshop(current)) {
+			g_inUse = currentID;
+			if (Debug()) {
+				REX::INFO("Workshop mode on the plugin's workshop {:08X}", currentID);
+			}
+		}
 	}
 
 	void RequestDecorate() { g_decorateRequested = true; }

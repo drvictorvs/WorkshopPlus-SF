@@ -143,6 +143,8 @@ namespace WSA::Address
 				{ GameID::AdvanceMenus.id(), "advance menus" },
 				{ GameID::kAdvanceMenusA.function.id(), GameID::kAdvanceMenusA.name },
 				{ GameID::PickHandle.id(), "workshop pick handle" },
+				{ GameID::EngineData.id(), "workshop engine data" },
+				{ GameID::SetDisabledFlag.id(), "TESObjectREFR disabled flag" },
 			};
 			bool all = true;
 			for (const auto& need : needs) {

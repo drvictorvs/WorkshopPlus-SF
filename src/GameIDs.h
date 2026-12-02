@@ -153,6 +153,14 @@ namespace WSA::GameID
 	// std::uint32_t (global): the handle of the object you aim at in workshop mode.
 	inline constexpr REL::ID PickHandle{ 928943 };
 
+	// The workshop engine's data (the third argument of its state handlers); the workshop in use is at
+	// Offset::EngineWorkshop, null outside workshop mode.
+	inline constexpr REL::ID EngineData{ 928921 };
+
+	// void (TESObjectREFR*, bool): sets or clears the reference's disabled flag (in-game flags +0x2C
+	// bit 0) and records the change for the save. Part of Papyrus Delete (118266), before SetDelete.
+	inline constexpr REL::ID SetDisabledFlag{ 63305 };
+
 	// ---- Forms -----------------------------------------------------------------------------------
 
 	// BGSKeyword* (global; the "Workshop" default object's form: WorkshopKeyword, 00054BA7).

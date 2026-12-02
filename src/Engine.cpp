@@ -167,6 +167,28 @@ namespace WSA::Engine
 		build(table.get(), a_workshop, 1, nullptr);
 	}
 
+	RE::TESObjectREFR* WorkshopInUse()
+	{
+		static REL::Relocation<std::uintptr_t> data{ GameID::EngineData };
+		return *reinterpret_cast<RE::TESObjectREFR**>(data.address() + GameID::Offset::EngineWorkshop);
+	}
+
+	void Remove(RE::TESObjectREFR* a_ref)
+	{
+		if (!a_ref || IsDeleted(a_ref)) {
+			return;
+		}
+		static REL::Relocation<void (*)(RE::TESObjectREFR*, bool)> setDisabled{ GameID::SetDisabledFlag };
+		setDisabled(a_ref, true);
+		a_ref->SetDelete(true);
+	}
+
+	RE::TESObjectREFR* LiveOwningWorkshop(const RE::TESObjectREFR* a_ref)
+	{
+		auto* const owner = OwningWorkshop(a_ref);
+		return owner && !IsDeleted(owner) ? owner : nullptr;
+	}
+
 	std::uint32_t PlaceAt(RE::TESForm* a_base, const RE::TESObjectREFR* a_at)
 	{
 		static REL::Relocation<void**> dataHandler{ DataHandlerSingleton };

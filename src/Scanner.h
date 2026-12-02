@@ -11,6 +11,10 @@ namespace WSA::Scanner
 	// isn't the expected call, patches nothing and returns false.
 	bool Install();
 
+	// Once per frame: when workshop mode ends on a workshop the plugin placed, removes that workshop
+	// (bRemoveWorkshop). What was built there stays.
+	void Update();
+
 	// The next outpost request from the scanner is for decorating, as with the decorate key held (the
 	// scanner's Decorate button). CancelRequest drops it if the scanner closed without one.
 	void RequestDecorate();

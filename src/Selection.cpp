@@ -111,7 +111,7 @@ namespace WSA::Selection
 			if (Engine::HasExtra(a_ref, GameID::kExtraAliasInstanceArray)) {
 				return "used by a quest";
 			}
-			if (Engine::OwningWorkshop(a_ref)) {
+			if (Engine::LiveOwningWorkshop(a_ref)) {
 				return "belongs to another workshop";
 			}
 			return nullptr;
@@ -179,7 +179,7 @@ namespace WSA::Selection
 		bool OpenableOnly(RE::TESObjectREFR* a_ref)
 		{
 			auto* const base = Engine::BaseObject(a_ref);
-			return base && Engine::FormType(base) == GameID::FormType::Door && !Engine::OwningWorkshop(a_ref);
+			return base && Engine::FormType(base) == GameID::FormType::Door && !Engine::LiveOwningWorkshop(a_ref);
 		}
 
 		// Debug log for an object linked to a workshop that the menu shows, each time the result
@@ -269,7 +269,7 @@ namespace WSA::Selection
 				return false;
 			}
 			auto* const base = Engine::BaseObject(a_ref);
-			return base && Engine::FormType(base) == GameID::FormType::Door && Engine::OwningWorkshop(a_ref);
+			return base && Engine::FormType(base) == GameID::FormType::Door && Engine::LiveOwningWorkshop(a_ref);
 		}
 
 		// The menu offers "open" for doors that open in place, and "open" takes E. A movable door is
