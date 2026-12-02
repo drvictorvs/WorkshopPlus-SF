@@ -89,13 +89,23 @@ namespace WSA::Engine
 	void*         ParentCell(const RE::TESObjectREFR* a_ref) { return At<void*>(a_ref, RefParentCell); }
 	bool          IsInterior(const void* a_cell) { return (At<std::uint8_t>(a_cell, CellFlags) & 1) != 0; }
 
+	bool HasKeyword(const RE::TESObjectREFR* a_ref, std::uint32_t a_keyword)
+	{
+		auto* const keyword = LookupForm(a_keyword);
+		if (!keyword) {
+			return false;
+		}
+		static REL::Relocation<bool (*)(const RE::TESObjectREFR*, const void*)> hasKeyword{ GameID::HasKeyword };
+		return hasKeyword(a_ref, keyword);
+	}
+
 	bool HasWorkshopKeyword(const RE::TESObjectREFR* a_ref)
 	{
 		static REL::Relocation<void**> keyword{ WorkshopKeyword };
 		if (!*keyword) {
 			return false;
 		}
-		static REL::Relocation<bool (*)(const RE::TESObjectREFR*, const void*)> hasKeyword{ HasKeyword };
+		static REL::Relocation<bool (*)(const RE::TESObjectREFR*, const void*)> hasKeyword{ GameID::HasKeyword };
 		return hasKeyword(a_ref, *keyword);
 	}
 

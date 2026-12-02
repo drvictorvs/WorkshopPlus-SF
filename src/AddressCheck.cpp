@@ -151,6 +151,8 @@ namespace WSA::Address
 				{ GameID::CommitCommandVtable.id(), "workshop commit command vtable" },
 				{ GameID::CancelCommandVtable.id(), "workshop cancel command vtable" },
 				{ GameID::StateIdleVtable.id(), "workshop idle state vtable" },
+				{ GameID::CycleCommandVtable.id(), "workshop cycle-behaviour command vtable" },
+				{ GameID::RevertCommandVtable.id(), "workshop revert-behaviour command vtable" },
 				{ GameID::MoveTo.id(), "TESObjectREFR MoveTo" },
 			};
 			bool all = true;

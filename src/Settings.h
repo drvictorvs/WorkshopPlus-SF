@@ -36,6 +36,9 @@ namespace WSA
 		// 0 = none). Its name is added to the label.
 		std::uint32_t decorateButtonKey{ 0x4A };
 
+		// [Selection] (cont.) Objects inside a ship (that aren't already workshop items).
+		bool selectInShips{ false };
+
 		// [History]
 		// Undo and redo of moves in workshop mode (Ctrl+Z, Ctrl+Y), and the history panel: how many
 		// lines, its font size, and its top-left corner on the 1920x1080 menu.

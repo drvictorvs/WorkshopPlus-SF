@@ -88,6 +88,11 @@ namespace WSA::GameID
 	// with at +8.
 	inline constexpr std::uint8_t kExtraLinkedChildren = 0x4D;
 
+	// ExtraShipBlueprintSnapData (type 0xF7, set by its constructor at 0x140538d26): ship modules.
+	inline constexpr std::uint8_t kExtraShipBlueprintSnapData = 0xF7;
+	// SpaceshipFromShipModule (Starfield.esm KYWD): on most ship module forms (SMOD_*).
+	inline constexpr std::uint32_t kShipModuleKeyword = 0x001BB401;
+
 	// WorkshopStackedItemParentKEYWORD (Starfield.esm): an item standing on another links to it with
 	// this; moving the one below moves it too.
 	inline constexpr std::uint32_t kStackedItemParentKeyword = 0x001C5EDD;
@@ -164,11 +169,17 @@ namespace WSA::GameID
 	inline constexpr REL::ID EditItemCommandVtable{ 466522 };
 	inline constexpr REL::ID CommitCommandVtable{ 466568 };
 	inline constexpr REL::ID CancelCommandVtable{ 466554 };
+	// E on one of the workshop's own items (121800): CycleBehaviorEvent or RevertBehaviorEvent (by a
+	// setting byte), which start its edit; on anything else, EditItemEvent with the object at
+	// cmd+0x20 (the event at +0x18: its vtable, then the reference).
+	inline constexpr REL::ID CycleCommandVtable{ 466560 };
+	inline constexpr REL::ID RevertCommandVtable{ 466558 };
 	// WorkshopEngine::StateIdle's vtable: the engine waits for the next action (nothing being moved).
 	inline constexpr REL::ID StateIdleVtable{ 466669 };
 	namespace Offset
 	{
 		inline constexpr std::ptrdiff_t CommandService = 0x10;
+		inline constexpr std::ptrdiff_t EditItemCommandRef = 0x20;
 		inline constexpr std::ptrdiff_t ServiceState = 0x490;
 	}
 	inline constexpr std::uint32_t kSaveRequestAutosave = 3;

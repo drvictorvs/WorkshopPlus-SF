@@ -119,6 +119,15 @@ namespace WSA::Selection
 			if (Engine::HasExtra(a_ref, GameID::kExtraAliasInstanceArray)) {
 				return "used by a quest";
 			}
+			// Ship parts: moving a ship's modules crashes the game. Modules carry blueprint snap data
+			// and most module forms the SpaceshipFromShipModule keyword; inside a ship, everything that
+			// isn't already a workshop item stays out unless bSelectInShips is on.
+			if (Engine::HasExtra(a_ref, GameID::kExtraShipBlueprintSnapData) || Engine::HasKeyword(a_ref, GameID::kShipModuleKeyword)) {
+				return "part of a ship";
+			}
+			if (!Settings::Get().selectInShips && Engine::InShip(a_ref)) {
+				return "inside a ship";
+			}
 			if (Engine::LiveOwningWorkshop(a_ref)) {
 				return "belongs to another workshop";
 			}
@@ -330,7 +339,9 @@ namespace WSA::Selection
 			// Refused, or accepted without being the workshop's item (doors to open, crafting stations,
 			// things built in a workshop since removed): only the workshop's items can be moved.
 			static REL::Relocation<RefTest> isItem{ GameID::IsWorkshopItem };
-			if ((!accepted || !isItem(a_ref)) && Settings::Get().selectAnyObject) {
+			// Already linked to this workshop (the item test can still say no): nothing to do.
+			const bool linkedHere = Engine::OwningWorkshop(a_ref) == workshop;
+			if ((!accepted || !isItem(a_ref)) && !linkedHere && Settings::Get().selectAnyObject) {
 				if (const auto* why = Refusal(a_ref, workshop)) {
 					LogRefusal(a_ref, why);
 				} else {

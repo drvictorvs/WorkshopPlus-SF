@@ -16,6 +16,8 @@ namespace WSA::History
 		constexpr REL::ID kRunEdit{ 121457 };
 		constexpr REL::ID kRunCommit{ 121448 };
 		constexpr REL::ID kRunCancel{ 121447 };
+		constexpr REL::ID kRunCycle{ 121444 };
+		constexpr REL::ID kRunRevert{ 121445 };
 
 		constexpr std::size_t kMaxEntries = 200;
 		constexpr std::size_t kMaxStacked = 64;
@@ -61,6 +63,8 @@ namespace WSA::History
 		RunCommand g_runEdit{ nullptr };
 		RunCommand g_runCommit{ nullptr };
 		RunCommand g_runCancel{ nullptr };
+		RunCommand g_runCycle{ nullptr };
+		RunCommand g_runRevert{ nullptr };
 
 		RE::TESObjectREFR* Ref(std::uint32_t a_formID)
 		{
@@ -140,20 +144,49 @@ namespace WSA::History
 
 		// --- The engine's event commands ---------------------------------------------------------
 
+		// An edit starts on a_ref: note where it and what stands on it are.
+		void Begin(void* a_command, RE::TESObjectREFR* a_ref)
+		{
+			std::scoped_lock lock(g_lock);
+			g_service = *reinterpret_cast<void**>(reinterpret_cast<std::uintptr_t>(a_command) + GameID::Offset::CommandService);
+			g_pending.reset();
+			if (a_ref && !Engine::IsDeleted(a_ref)) {
+				g_pending = Pending{ Snapshot(a_ref) };
+			}
+		}
+
+		// E on anything that isn't the workshop's item (all the objects the plugin links): the
+		// event names the object.
 		void RunEdit(void* a_command)
 		{
 			if (Settings::Get().history) {
-				std::scoped_lock lock(g_lock);
-				g_service = *reinterpret_cast<void**>(reinterpret_cast<std::uintptr_t>(a_command) + GameID::Offset::CommandService);
-				g_pending.reset();
-				static REL::Relocation<std::uint32_t*>                    pickHandle{ GameID::PickHandle };
-				static REL::Relocation<bool (*)(RE::TESObjectREFR*)> isItem{ GameID::IsWorkshopItem };
-				auto                                                    item = Engine::FromHandle(*pickHandle);
-				if (item && isItem(item.get())) {
-					g_pending = Pending{ Snapshot(item.get()) };
-				}
+				auto* const ref = *reinterpret_cast<RE::TESObjectREFR**>(reinterpret_cast<std::uintptr_t>(a_command) + GameID::Offset::EditItemCommandRef);
+				Begin(a_command, ref);
 			}
 			g_runEdit(a_command);
+		}
+
+		// E on the workshop's own items: the object is the pick.
+		void BeginOnPick(void* a_command)
+		{
+			if (!Settings::Get().history) {
+				return;
+			}
+			static REL::Relocation<std::uint32_t*> pickHandle{ GameID::PickHandle };
+			auto                                    item = Engine::FromHandle(*pickHandle);
+			Begin(a_command, item.get());
+		}
+
+		void RunCycle(void* a_command)
+		{
+			BeginOnPick(a_command);
+			g_runCycle(a_command);
+		}
+
+		void RunRevert(void* a_command)
+		{
+			BeginOnPick(a_command);
+			g_runRevert(a_command);
 		}
 
 		void RunCommit(void* a_command)
@@ -441,16 +474,21 @@ namespace WSA::History
 		REL::Relocation<std::uintptr_t> edit{ GameID::EditItemCommandVtable };
 		REL::Relocation<std::uintptr_t> commit{ GameID::CommitCommandVtable };
 		REL::Relocation<std::uintptr_t> cancel{ GameID::CancelCommandVtable };
+		REL::Relocation<std::uintptr_t> cycle{ GameID::CycleCommandVtable };
+		REL::Relocation<std::uintptr_t> revert{ GameID::RevertCommandVtable };
 		const auto                       slot = [](const REL::Relocation<std::uintptr_t>& a_vtable) {
             return *reinterpret_cast<const std::uintptr_t*>(a_vtable.address() + sizeof(void*));
 		};
-		if (slot(edit) != kRunEdit.address() || slot(commit) != kRunCommit.address() || slot(cancel) != kRunCancel.address()) {
+		if (slot(edit) != kRunEdit.address() || slot(commit) != kRunCommit.address() || slot(cancel) != kRunCancel.address() ||
+			slot(cycle) != kRunCycle.address() || slot(revert) != kRunRevert.address()) {
 			REX::ERROR("The workshop's edit, commit and cancel commands are not as expected; no undo history");
 			return false;
 		}
 		Patch(GameID::EditItemCommandVtable, kRunEdit, &RunEdit, g_runEdit, "edit");
 		Patch(GameID::CommitCommandVtable, kRunCommit, &RunCommit, g_runCommit, "commit");
 		Patch(GameID::CancelCommandVtable, kRunCancel, &RunCancel, g_runCancel, "cancel");
+		Patch(GameID::CycleCommandVtable, kRunCycle, &RunCycle, g_runCycle, "cycle behaviour");
+		Patch(GameID::RevertCommandVtable, kRunRevert, &RunRevert, g_runRevert, "revert behaviour");
 		REX::INFO("History hooks installed");
 		return true;
 	}

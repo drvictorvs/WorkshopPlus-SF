@@ -107,6 +107,7 @@ namespace WSA
 			{ "History", "iHistoryFontSize", Kind::Number, &historyFontSize },
 			{ "History", "fHistoryX", Kind::Float, &historyX },
 			{ "History", "fHistoryY", Kind::Float, &historyY },
+			{ "Selection", "bSelectInShips", Kind::Bool, &selectInShips },
 			{ "Selection", "bSelectAnyObject", Kind::Bool, &selectAnyObject },
 			{ "Selection", "bSelectLooseItems", Kind::Bool, &selectLooseItems },
 			{ "Selection", "bSelectStatics", Kind::Bool, &selectStatics },

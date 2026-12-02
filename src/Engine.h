@@ -58,6 +58,9 @@ namespace WSA::Engine
 	// Whether the reference has the Workshop keyword (what workshop mode requires).
 	bool HasWorkshopKeyword(const RE::TESObjectREFR* a_ref);
 
+	// Whether the reference (or its base) has a keyword (form ID).
+	bool HasKeyword(const RE::TESObjectREFR* a_ref, std::uint32_t a_keyword);
+
 	bool IsDeleted(const RE::TESObjectREFR* a_ref);
 	bool IsDisabled(const RE::TESObjectREFR* a_ref);
 	bool HasExtra(const RE::TESObjectREFR* a_ref, std::uint8_t a_type);
