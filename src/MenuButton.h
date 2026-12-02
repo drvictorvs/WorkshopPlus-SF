@@ -1,0 +1,51 @@
+#pragma once
+
+// An extra button on a loaded menu's button bar, made at runtime through Scaleform with the bar's own
+// classes: a BasicButton with ButtonBaseData (label, one UserEventData with a native function). Only
+// public members of the menu's ActionScript are reachable from native code: the bar itself
+// (ButtonBar_mc), its AddButtonWithData, GetButton and RefreshButtons, and each button's
+// SetButtonData and visible. The menu's own button data, and members such as Data, are not.
+namespace WSA::MenuButton
+{
+	using Value = RE::Scaleform::GFx::Value;
+	using Root = RE::Scaleform::GFx::ASMovieRootBase;
+
+	class Button
+	{
+	public:
+		Button(const char* a_menu, const char* a_bar, const char* a_event) :
+			_menu(a_menu), _bar(a_bar), _event(a_event) {}
+
+		// The menu's movie root if the menu is open; tracks a new movie (the menu reopened). Null
+		// when closed.
+		Root* Movie();
+
+		// Adds the button once per movie (hidden). False if it can't (logged once).
+		bool Ensure(Root* a_root, const std::string& a_label, RE::Scaleform::GFx::FunctionHandler* a_function);
+
+		// Shows or hides it, enabled or not, when that changes.
+		void Set(Root* a_root, bool a_shown, bool a_enabled);
+
+		// Another button on the same bar, by its index (the order the menu added them).
+		bool Other(Root* a_root, std::int32_t a_index, Value* a_button);
+
+		// Whether a button is on screen (its display object's visible).
+		static bool Shown(const Value& a_button);
+
+	private:
+		bool Data(Root* a_root, bool a_shown, bool a_enabled, Value* a_data);
+
+		const char*  _menu;
+		const char*  _bar;
+		const char*  _event;
+		std::string  _label;
+		const void*  _movie{ nullptr };
+		RE::Scaleform::GFx::FunctionHandler* _function{ nullptr };
+		std::int32_t _index{ -1 };  // in the bar; -1 when not added
+		bool         _failed{ false };
+		bool         _loggedFailure{ false };
+		bool         _synced{ false };
+		bool         _shown{ false };
+		bool         _enabled{ false };
+	};
+}

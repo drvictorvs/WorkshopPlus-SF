@@ -50,6 +50,9 @@ namespace WSA
 		bool        holdToOpenDoor{ true };
 		float       openDoorHoldTime{ 0.15f };
 		std::string openDoorLabel{ "Open" };
+		// The key held (a Windows virtual-key code; 0x45 = E, the game's default for the workshop's
+		// confirm control).
+		std::uint32_t openDoorHoldKey{ 0x45 };
 		// Objects you only looked at stop being the workshop's when you look away.
 		bool releaseUnmoved{ true };
 
