@@ -154,6 +154,8 @@ namespace WSA::Address
 				{ GameID::CycleCommandVtable.id(), "workshop cycle-behaviour command vtable" },
 				{ GameID::RevertCommandVtable.id(), "workshop revert-behaviour command vtable" },
 				{ GameID::MoveTo.id(), "TESObjectREFR MoveTo" },
+				{ RE::ID::BSScaleformManager::Singleton.id(), "BSScaleformManager singleton" },
+				{ RE::ID::BSScaleformManager::Translate.id(), "BSScaleformManager translate" },
 			};
 			bool all = true;
 			for (const auto& need : needs) {

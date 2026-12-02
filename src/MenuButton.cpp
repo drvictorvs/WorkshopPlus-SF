@@ -132,7 +132,7 @@ namespace WSA::MenuButton
 		_enabled = a_enabled;
 	}
 
-	void Button::SetKey(Root* a_root, const std::string& a_key)
+	void Button::SetKey(Root* a_root, const std::string& a_key, bool a_hold)
 	{
 		if (_index < 0 || !_shown || a_key.empty()) {
 			return;
@@ -152,6 +152,9 @@ namespace WSA::MenuButton
 		};
 		if (!button.GetMember("PCButton_mc", &clip) || !clip.IsObject() || !clip.GetMember("ButtonInstance_mc", &cap) || !cap.IsObject()) {
 			return fail("no PCButton_mc.ButtonInstance_mc");
+		}
+		if (a_hold) {
+			cap.SetMember("holdArrowVisible", Value(true));  // PCButton's public setter: the hold underline
 		}
 		if (cap.GetMember("PCButton_tf", &field) && field.IsObject() && field.GetMember("text", &text) && text.IsString() &&
 			a_key == text.GetString()) {

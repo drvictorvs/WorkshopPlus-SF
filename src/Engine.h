@@ -74,6 +74,11 @@ namespace WSA::Engine
 	// Whether the key (a Windows virtual-key code, below 0x100) is held now. False for 0.
 	bool KeyHeld(std::uint32_t a_key);
 
+	// The game's translation of a menu text key ("$DECORATE" -> "DECORATE", in the game's language,
+	// from interface/translate_<language>.txt), as UTF-8. Text that doesn't start with '$', or a key the
+	// game doesn't have, comes back as it is.
+	std::string Translate(std::string_view a_text);
+
 	// A short name for a Windows virtual-key code ("J", "F5", "Shift"), for labels.
 	std::string KeyName(std::uint32_t a_key);
 

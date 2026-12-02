@@ -84,9 +84,9 @@ namespace WSA::DoorHold
 		}
 		const bool aimed = Selection::AimedAtMovableDoor();
 		TrackHold(aimed);
-		if (g_hint.Ensure(root, std::format("{} (hold)", s.openDoorLabel), Function())) {
+		if (g_hint.Ensure(root, Engine::Translate(s.openDoorLabel), Function())) {
 			g_hint.Set(root, aimed, aimed);
-			g_hint.SetKey(root, Engine::KeyName(s.openDoorHoldKey));
+			g_hint.SetKey(root, Engine::KeyName(s.openDoorHoldKey), true);
 		}
 	}
 }

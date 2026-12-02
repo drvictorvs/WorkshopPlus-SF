@@ -127,7 +127,7 @@ namespace WSA::History
 			}
 			auto label = std::format("{} {} [{:08X}]", a_verb, name, a_formID);
 			if (a_others) {
-				label += std::format(" (+{} on it)", a_others);
+				label += std::format(" (+{})", a_others);
 			}
 			return label;
 		}
@@ -238,7 +238,7 @@ namespace WSA::History
 				return;
 			}
 			const auto movedMain = std::ranges::any_of(entry.objects, [&](const Object& o) { return o.formID == main; });
-			entry.label = Label("Moved", movedMain ? main : entry.objects.front().formID, entry.objects.size() - 1);
+			entry.label = Label(Engine::Translate("$MOVE").c_str(), movedMain ? main : entry.objects.front().formID, entry.objects.size() - 1);
 			g_entries.resize(g_done);  // a new action drops what could be redone
 			g_entries.push_back(std::move(entry));
 			if (g_entries.size() > kMaxEntries) {
@@ -355,7 +355,8 @@ namespace WSA::History
 			const auto  font = [&](const char* a_color, std::string_view a_text) {
                 return std::format("<font face='$MAIN_Font' size='{}' color='{}'>{}</font>", s.historyFontSize, a_color, a_text);
 			};
-			std::string text = font(kTitle, "HISTORY") + font(kUndone, "   Ctrl+Z undo   Ctrl+Y redo");
+			const auto  hint = std::format("   Ctrl+Z {}   Ctrl+Y {}", Engine::Translate("$UNDO"), Engine::Translate("$REDO"));
+			std::string text = font(kTitle, Escape(Engine::Translate(s.historyTitle))) + font(kUndone, Escape(hint));
 			const auto  end = std::min(g_entries.size(), std::max(g_done + 2, lines));
 			const auto  start = end > lines ? end - lines : 0;
 			if (start > 0) {

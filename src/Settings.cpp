@@ -103,6 +103,7 @@ namespace WSA
 			{ "Scanner", "iDecorateButtonKey", Kind::Number, &decorateButtonKey },
 			{ "History", "bHistory", Kind::Bool, &history },
 			{ "History", "bHistoryWindow", Kind::Bool, &historyWindow },
+			{ "History", "sHistoryTitle", Kind::String, &historyTitle },
 			{ "History", "iHistoryLines", Kind::Number, &historyLines },
 			{ "History", "iHistoryFontSize", Kind::Number, &historyFontSize },
 			{ "History", "fHistoryX", Kind::Float, &historyX },

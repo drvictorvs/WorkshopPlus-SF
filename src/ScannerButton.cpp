@@ -98,7 +98,7 @@ namespace WSA::ScannerButton
 			g_keyWasDown = true;  // a key held while the scanner opens doesn't count
 			return;
 		}
-		if (!g_button.Ensure(root, s.decorateLabel, Function())) {
+		if (!g_button.Ensure(root, Engine::Translate(s.decorateLabel), Function())) {
 			return;
 		}
 		Value outpost;

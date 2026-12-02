@@ -28,7 +28,8 @@ namespace WSA::MenuButton
 
 		// Writes the key cap's text (the key's name, as the game writes it, e.g. "J"), while the
 		// button's control has no key of its own: once after each redraw that cleared it.
-		void SetKey(Root* a_root, const std::string& a_key);
+		// a_hold shows the key cap's hold underline, as the game's hold buttons do.
+		void SetKey(Root* a_root, const std::string& a_key, bool a_hold = false);
 
 		// Another button on the same bar, by its index (the order the menu added them).
 		bool Other(Root* a_root, std::int32_t a_index, Value* a_button);

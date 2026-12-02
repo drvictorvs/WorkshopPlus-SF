@@ -142,6 +142,49 @@ namespace WSA::Engine
 		return a_ref && getSpaceship(a_ref, true) != nullptr;
 	}
 
+	std::string Translate(std::string_view a_text)
+	{
+		if (a_text.size() < 2 || a_text.front() != '$') {
+			return std::string(a_text);
+		}
+		auto* const manager = RE::BSScaleformManager::GetSingleton();
+		if (!manager || !manager->GetTranslator()) {
+			return std::string(a_text);
+		}
+		// Keys are ASCII.
+		std::wstring key(a_text.begin(), a_text.end());
+		const auto   translated = manager->Translate(key.c_str());
+		const auto*  wide = translated.data();
+		if (!wide || !*wide) {
+			return std::string(a_text);
+		}
+		// UTF-16 to UTF-8.
+		std::string out;
+		for (const wchar_t* p = wide; *p; ++p) {
+			std::uint32_t c = static_cast<std::uint16_t>(*p);
+			if (c >= 0xD800 && c <= 0xDBFF && p[1] >= 0xDC00 && p[1] <= 0xDFFF) {
+				c = 0x10000 + ((c - 0xD800) << 10) + (static_cast<std::uint16_t>(p[1]) - 0xDC00);
+				++p;
+			}
+			if (c < 0x80) {
+				out += static_cast<char>(c);
+			} else if (c < 0x800) {
+				out += static_cast<char>(0xC0 | (c >> 6));
+				out += static_cast<char>(0x80 | (c & 0x3F));
+			} else if (c < 0x10000) {
+				out += static_cast<char>(0xE0 | (c >> 12));
+				out += static_cast<char>(0x80 | ((c >> 6) & 0x3F));
+				out += static_cast<char>(0x80 | (c & 0x3F));
+			} else {
+				out += static_cast<char>(0xF0 | (c >> 18));
+				out += static_cast<char>(0x80 | ((c >> 12) & 0x3F));
+				out += static_cast<char>(0x80 | ((c >> 6) & 0x3F));
+				out += static_cast<char>(0x80 | (c & 0x3F));
+			}
+		}
+		return out;
+	}
+
 	std::string KeyName(std::uint32_t a_key)
 	{
 		if ((a_key >= '0' && a_key <= '9') || (a_key >= 'A' && a_key <= 'Z')) {

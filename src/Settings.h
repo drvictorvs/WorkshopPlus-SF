@@ -31,7 +31,7 @@ namespace WSA
 		// [Scanner]
 		// A Decorate button on the hand scanner, next to the outpost button, with this label.
 		bool        decorateButton{ true };
-		std::string decorateLabel{ "Decorate" };
+		std::string decorateLabel{ "$DECORATE" };
 		// The key for that button while the scanner is open (a Windows virtual-key code; 0x4A = J;
 		// 0 = none). Its name is added to the label.
 		std::uint32_t decorateButtonKey{ 0x4A };
@@ -44,6 +44,7 @@ namespace WSA
 		// lines, its font size, and its top-left corner on the 1920x1080 menu.
 		bool          history{ true };
 		bool          historyWindow{ true };
+		std::string   historyTitle{ "HISTORY" };
 		std::uint32_t historyLines{ 10 };
 		std::uint32_t historyFontSize{ 16 };
 		float         historyX{ 50.0F };
@@ -68,7 +69,7 @@ namespace WSA
 		// button); the hold takes this many seconds after the button's own short start delay.
 		bool        holdToOpenDoor{ true };
 		float       openDoorHoldTime{ 0.15f };
-		std::string openDoorLabel{ "Open" };
+		std::string openDoorLabel{ "$OPEN" };
 		// The key held (a Windows virtual-key code; 0x45 = E, the game's default for the workshop's
 		// confirm control).
 		std::uint32_t openDoorHoldKey{ 0x45 };
