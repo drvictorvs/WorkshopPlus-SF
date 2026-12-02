@@ -12,8 +12,8 @@ namespace WSA::DoorHold
 		using Clock = std::chrono::steady_clock;
 
 		// The hint button has its own control, which no key sends: a button acts on its control even
-		// while hidden, so sharing the E button's (Confirm) took E presses the E button didn't. The key
-		// is named in the label instead (a control with no key shows no key icon).
+		// while hidden, so sharing the E button's (Confirm) took E presses the E button didn't. The
+		// plugin writes the key's name into its key cap.
 		MenuButton::Button g_hint{ "WorkshopMenu", "root.Menu_mc.ButtonBar_mc", "WorkshopPlus_OpenDoor" };
 
 		// The current press of the hold key: when it went down, whether it started on a movable door,
@@ -84,8 +84,9 @@ namespace WSA::DoorHold
 		}
 		const bool aimed = Selection::AimedAtMovableDoor();
 		TrackHold(aimed);
-		if (g_hint.Ensure(root, std::format("{} (hold {})", s.openDoorLabel, Engine::KeyName(s.openDoorHoldKey)), Function())) {
+		if (g_hint.Ensure(root, std::format("{} (hold)", s.openDoorLabel), Function())) {
 			g_hint.Set(root, aimed, aimed);
+			g_hint.SetKey(root, Engine::KeyName(s.openDoorHoldKey));
 		}
 	}
 }

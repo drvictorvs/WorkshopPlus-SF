@@ -132,6 +132,42 @@ namespace WSA::MenuButton
 		_enabled = a_enabled;
 	}
 
+	void Button::SetKey(Root* a_root, const std::string& a_key)
+	{
+		if (_index < 0 || !_shown || a_key.empty()) {
+			return;
+		}
+		// The key cap: the button's public PCButton_mc holds the PCButton component
+		// (ButtonInstance_mc), whose public SetText is what the button itself calls with the key's name.
+		Value bar, button, clip, cap, field, text;
+		const Value index(_index);
+		if (!a_root->GetVariable(&bar, _bar) || !bar.IsObject() || !bar.Invoke("GetButton", &button, &index, 1) || !button.IsObject()) {
+			return;
+		}
+		const auto fail = [&](std::string_view a_why) {
+			if (!_loggedKeyFailure) {
+				_loggedKeyFailure = true;
+				REX::WARN("{} button \"{}\": no key cap ({})", _menu, _label, a_why);
+			}
+		};
+		if (!button.GetMember("PCButton_mc", &clip) || !clip.IsObject() || !clip.GetMember("ButtonInstance_mc", &cap) || !cap.IsObject()) {
+			return fail("no PCButton_mc.ButtonInstance_mc");
+		}
+		if (cap.GetMember("PCButton_tf", &field) && field.IsObject() && field.GetMember("text", &text) && text.IsString() &&
+			a_key == text.GetString()) {
+			return;
+		}
+		const Value key(a_key.c_str());
+		if (!cap.Invoke("SetText", nullptr, &key, 1)) {
+			return fail("SetText failed");
+		}
+		// Lay the key cap and label out again, as the button does when its key changes.
+		const Value alignment("alignment"), background("background");
+		button.Invoke("invalidate", nullptr, &alignment, 1);
+		button.Invoke("invalidate", nullptr, &background, 1);
+		bar.Invoke("RefreshButtons");
+	}
+
 	bool Button::Other(Root* a_root, std::int32_t a_index, Value* a_button)
 	{
 		Value bar;

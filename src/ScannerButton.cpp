@@ -19,16 +19,16 @@ namespace WSA::ScannerButton
 		constexpr auto         kOutpostEvent = "PlaceBeacon";
 
 		// The button's own control, which no key sends: a button acts on its control even while hidden,
-		// so it must not share one with the game's buttons. The plugin watches its key itself, and the
-		// key's name is in the label (a control with no key shows no key icon).
+		// so it must not share one with the game's buttons. The plugin watches its key itself and writes
+		// the key's name into the button's key cap.
 		MenuButton::Button g_button{ kMenuName, "root.Menu_mc.ButtonBar_mc", "WorkshopPlus_Decorate" };
 
 		bool Debug() { return Settings::Get().debugLog; }
 
-		std::string Label()
+		std::string KeyText()
 		{
-			const auto& s = Settings::Get();
-			return s.decorateButtonKey ? std::format("{} ({})", s.decorateLabel, Engine::KeyName(s.decorateButtonKey)) : s.decorateLabel;
+			const auto key = Settings::Get().decorateButtonKey;
+			return key ? Engine::KeyName(key) : std::string{};
 		}
 
 		// Whether the Decorate key went down since the last frame.
@@ -98,7 +98,7 @@ namespace WSA::ScannerButton
 			g_keyWasDown = true;  // a key held while the scanner opens doesn't count
 			return;
 		}
-		if (!g_button.Ensure(root, Label(), Function())) {
+		if (!g_button.Ensure(root, s.decorateLabel, Function())) {
 			return;
 		}
 		Value outpost;
@@ -106,6 +106,7 @@ namespace WSA::ScannerButton
 		const auto state = Scanner::OutpostButton();
 		const bool shown = outpostShown && !state.decorates;
 		g_button.Set(root, shown, shown && state.enabled);
+		g_button.SetKey(root, KeyText());
 		if (KeyPressed() && shown && state.enabled) {
 			Decorate();
 		}
