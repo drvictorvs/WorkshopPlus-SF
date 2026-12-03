@@ -154,6 +154,8 @@ namespace WSA::Address
 				{ GameID::CycleCommandVtable.id(), "workshop cycle-behaviour command vtable" },
 				{ GameID::RevertCommandVtable.id(), "workshop revert-behaviour command vtable" },
 				{ GameID::MoveTo.id(), "TESObjectREFR MoveTo" },
+				{ RE::VTABLE::MenuControls[0].id(), "MenuControls vtable" },
+				{ RE::ID::MenuControls::PerformInputProcessing.id(), "MenuControls input processing" },
 				{ GameID::HUDNotificationSource.id(), "HUD notification event source" },
 				{ RE::ID::BSTEventSource::Notify.id(), "BSTEventSource::Notify" },
 				{ RE::ID::BSScaleformManager::Singleton.id(), "BSScaleformManager singleton" },

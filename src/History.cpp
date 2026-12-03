@@ -19,6 +19,8 @@ namespace WSA::History
 		constexpr REL::ID kRunCancel{ 121447 };
 		constexpr REL::ID kRunCycle{ 121444 };
 		constexpr REL::ID kRunRevert{ 121445 };
+		// MenuControls::PerformInputProcessing, slot 1 of its vtable.
+		const REL::ID& kMenuControlsInput = RE::ID::MenuControls::PerformInputProcessing;
 
 		constexpr std::size_t kMaxEntries = 200;
 		constexpr std::size_t kMaxStacked = 64;
@@ -52,6 +54,7 @@ namespace WSA::History
 			std::vector<Object> objects;
 			bool                committed{ false };
 			Clock::time_point   committedAt;
+			bool                busySeen{ false };  // the engine left its idle state for this edit
 		};
 
 		std::mutex               g_lock;
@@ -145,14 +148,20 @@ namespace WSA::History
 
 		// --- The engine's event commands ---------------------------------------------------------
 
+		void Record(const char* a_when);
+
 		// An edit starts on a_ref: note where it and what stands on it are.
 		void Begin(void* a_command, RE::TESObjectREFR* a_ref)
 		{
 			std::scoped_lock lock(g_lock);
 			g_service = *reinterpret_cast<void**>(reinterpret_cast<std::uintptr_t>(a_command) + GameID::Offset::CommandService);
-			g_pending.reset();
+			// A new edit means the last one is over, however it ended: keep it if it moved anything.
+			Record("before the next edit");
 			if (a_ref && !Engine::IsDeleted(a_ref)) {
 				g_pending = Pending{ Snapshot(a_ref) };
+				if (Debug()) {
+					REX::INFO("History: edit started on {:08X} ({} object(s) with what stands on it)", Engine::FormID(a_ref), g_pending->objects.size());
+				}
 			}
 		}
 
@@ -227,18 +236,12 @@ namespace WSA::History
 
 		// --- Recording, undo, redo -----------------------------------------------------------------
 
-		// After a commit, once the engine is idle again: what moved goes into the history.
-		void Finish()
+		// The edit in progress goes into the history if it moved anything (a cancelled edit puts the
+		// object back, so it records nothing). Callers hold g_lock.
+		void Record(const char* a_when)
 		{
-			if (!g_pending || !g_pending->committed) {
+			if (!g_pending) {
 				return;
-			}
-			const auto waited = Clock::now() - g_pending->committedAt;
-			if (!Idle() && waited < std::chrono::seconds(2)) {
-				return;
-			}
-			if (waited < std::chrono::milliseconds(100)) {
-				return;  // let the engine settle the item (snapping) first
 			}
 			Entry entry;
 			for (auto& object : g_pending->objects) {
@@ -254,6 +257,9 @@ namespace WSA::History
 			const auto main = g_pending->objects.empty() ? 0 : g_pending->objects.front().formID;
 			g_pending.reset();
 			if (entry.objects.empty()) {
+				if (Debug()) {
+					REX::INFO("History: edit of {:08X} ended ({}) without a move", main, a_when);
+				}
 				return;
 			}
 			const auto movedMain = std::ranges::any_of(entry.objects, [&](const Object& o) { return o.formID == main; });
@@ -264,9 +270,33 @@ namespace WSA::History
 				g_entries.erase(g_entries.begin());
 			}
 			g_done = g_entries.size();
-			if (Debug()) {
-				REX::INFO("History: {}", g_entries.back().label);
+			REX::INFO("History: {} ({})", g_entries.back().label, a_when);
+		}
+
+		// Once per frame: an edit is over after its commit, once the engine is idle again (or 2 s on),
+		// or, if no commit came, when the engine is back to idle after leaving it for the edit.
+		void Finish()
+		{
+			if (!g_pending) {
+				return;
 			}
+			const bool idle = Idle();
+			if (!g_pending->committed) {
+				if (!idle) {
+					g_pending->busySeen = true;
+				} else if (g_pending->busySeen) {
+					Record("engine idle again");
+				}
+				return;
+			}
+			const auto waited = Clock::now() - g_pending->committedAt;
+			if (!idle && waited < std::chrono::seconds(2)) {
+				return;
+			}
+			if (waited < std::chrono::milliseconds(100)) {
+				return;  // let the engine settle the item (snapping) first
+			}
+			Record("committed");
 		}
 
 		void Apply(const Entry& a_entry, bool a_undo)
@@ -286,53 +316,110 @@ namespace WSA::History
 			REX::INFO("{}: {}", a_undo ? "Undo" : "Redo", a_entry.label);
 		}
 
-		void Undo()
-		{
-			if (g_done == 0) {
-				return;
-			}
-			Apply(g_entries[g_done - 1], true);
-			--g_done;
-		}
-
-		void Redo()
-		{
-			if (g_done >= g_entries.size()) {
-				return;
-			}
-			Apply(g_entries[g_done], false);
-			++g_done;
-		}
-
 		// --- Keys ------------------------------------------------------------------------------------
 
+		// Ctrl+Z (undo), Ctrl+Y or Ctrl+Shift+Z (redo). The game's menu controls see the keys first
+		// (ProcessInput, below), and Z without Ctrl is the workshop menu's previous category: the
+		// plugin stops the event there, so the menu never sees it, and asks for the undo or redo here.
+		enum Request : int
+		{
+			kNone,
+			kUndo,
+			kRedo
+		};
+		std::atomic<int> g_request{ kNone };
+		bool             g_inputHooked{ false };
+
+		// Without the input hook: the keys are read each frame (the menu still sees them).
 		bool g_zWasDown{ true };
 		bool g_yWasDown{ true };
 
-		void Keys()
+		int PolledRequest()
 		{
-			const bool ctrl = Engine::KeyHeld(0x11);
-			const bool shift = Engine::KeyHeld(0x10);
 			const bool z = Engine::KeyHeld('Z');
 			const bool y = Engine::KeyHeld('Y');
 			const bool zPressed = z && !g_zWasDown;
 			const bool yPressed = y && !g_yWasDown;
 			g_zWasDown = z;
 			g_yWasDown = y;
-			if (!ctrl || (!zPressed && !yPressed)) {
+			if (!Engine::KeyHeld(0x11) || (!zPressed && !yPressed)) {
+				return kNone;
+			}
+			return zPressed && !Engine::KeyHeld(0x10) ? kUndo : kRedo;
+		}
+
+		void Keys()
+		{
+			const int request = g_inputHooked ? g_request.exchange(kNone) : PolledRequest();
+			if (request == kNone) {
 				return;
 			}
-			if (g_pending || !Idle()) {
-				if (Debug()) {
-					REX::INFO("History: not while something is being moved");
+			if (g_pending) {
+				if (!g_pending->committed && !Idle()) {
+					REX::INFO("History: {} ignored while something is being moved", request == kUndo ? "undo" : "redo");
+					if (Debug() && g_service) {
+						static REL::Relocation<std::uintptr_t> idle{ GameID::StateIdleVtable };
+						const auto* state = *reinterpret_cast<void* const*>(reinterpret_cast<std::uintptr_t>(g_service) + GameID::Offset::ServiceState);
+						REX::INFO("  engine state vtable {:#X} (idle is {:#X})", state ? *reinterpret_cast<const std::uintptr_t*>(state) : 0, idle.address());
+					}
+					return;
 				}
-				return;
+				Record("before undo or redo");
 			}
-			if (zPressed && !shift) {
-				Undo();
+			if (request == kUndo) {
+				if (g_done == 0) {
+					REX::INFO("History: nothing to undo");
+					return;
+				}
+				Apply(g_entries[g_done - 1], true);
+				--g_done;
 			} else {
-				Redo();
+				if (g_done >= g_entries.size()) {
+					REX::INFO("History: nothing to redo");
+					return;
+				}
+				Apply(g_entries[g_done], false);
+				++g_done;
 			}
+		}
+
+		// The game's menu controls, once per frame with the frame's input events (a list). In workshop
+		// mode, a Z or Y key press with Ctrl held is stopped (status kStop: no menu handler sees it)
+		// until that key is released, and becomes an undo or redo request.
+		using ProcessInputFn = void (*)(void* a_controls, RE::InputEvent* a_head);
+		ProcessInputFn     g_processInput{ nullptr };
+		std::uint32_t      g_stopping{ 0 };  // keys (bit 1 Z, bit 2 Y) whose events are stopped until released
+		std::atomic<bool>  g_inWorkshop{ false };
+
+		void ProcessInput(void* a_controls, RE::InputEvent* a_head)
+		{
+			const auto& s = Settings::Get();
+			if (s.enabled && s.history && g_inWorkshop.load()) {
+				for (auto* event = a_head; event; event = event->next) {
+					if (event->deviceType != RE::InputEvent::DeviceType::kKeyboard || event->eventType != RE::InputEvent::EventType::kButton) {
+						continue;
+					}
+					auto* const button = static_cast<RE::ButtonEvent*>(event);
+					const std::uint32_t bit = button->idCode == 'Z' ? 1U : button->idCode == 'Y' ? 2U : 0U;
+					if (!bit) {
+						continue;
+					}
+					const bool pressed = button->value > 0.0F && button->heldDownSecs == 0.0F;
+					if (pressed && Engine::KeyHeld(0x11)) {
+						g_stopping |= bit;
+						g_request.store(bit == 1U && !Engine::KeyHeld(0x10) ? kUndo : kRedo);
+					}
+					if (g_stopping & bit) {
+						event->status = RE::InputEvent::Status::kStop;
+						if (button->value == 0.0F) {
+							g_stopping &= ~bit;  // released
+						}
+					}
+				}
+			} else {
+				g_stopping = 0;
+			}
+			g_processInput(a_controls, a_head);
 		}
 
 		// --- The panel -------------------------------------------------------------------------------
@@ -530,6 +617,18 @@ namespace WSA::History
 		Patch(GameID::CycleCommandVtable, kRunCycle, &RunCycle, g_runCycle, "cycle behaviour");
 		Patch(GameID::RevertCommandVtable, kRunRevert, &RunRevert, g_runRevert, "revert behaviour");
 		REX::INFO("History hooks installed");
+
+		// The keys: stopped before the workshop menu sees them. Another mod may hook the same slot;
+		// the plugin then calls through it.
+		REL::Relocation<std::uintptr_t> controls{ RE::VTABLE::MenuControls[0] };
+		const auto                       current = *reinterpret_cast<const std::uintptr_t*>(controls.address() + sizeof(void*));
+		if (current != kMenuControlsInput.address()) {
+			REX::INFO("The menu controls' input slot goes to {:#X}, not the game's function (ID {}): another mod hooks it; the plugin calls through it",
+				current, kMenuControlsInput.id());
+		}
+		g_processInput = reinterpret_cast<ProcessInputFn>(controls.write_vfunc(1, &ProcessInput));
+		g_inputHooked = true;
+		REX::INFO("History key hook installed (Ctrl+Z and Ctrl+Y no longer reach the workshop menu)");
 		return true;
 	}
 
@@ -537,6 +636,7 @@ namespace WSA::History
 	{
 		const auto& s = Settings::Get();
 		if (!s.enabled || !s.history) {
+			g_inWorkshop.store(false);
 			// Switched off in play (OSF Settings): the history goes, and with it the panel.
 			std::scoped_lock lock(g_lock);
 			if (!g_entries.empty() || g_pending || g_panelMade) {
@@ -557,8 +657,10 @@ namespace WSA::History
 			g_done = 0;
 			g_pending.reset();
 		}
+		g_inWorkshop.store(workshop != nullptr);
 		if (!workshop) {
 			g_zWasDown = g_yWasDown = true;
+			g_request.store(kNone);
 			return;
 		}
 		Finish();
