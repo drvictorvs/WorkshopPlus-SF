@@ -3,6 +3,7 @@
 #include "DoorHold.h"
 #include "GameIDs.h"
 #include "History.h"
+#include "OSF.h"
 #include "Scanner.h"
 #include "ScannerButton.h"
 
@@ -23,6 +24,8 @@ namespace WSA::MenuTick
 
 		void Tick()
 		{
+			// Values changed in OSF Settings, on the game thread before the parts below read them.
+			OSF::ApplyChanges();
 			if (g_scanner) {
 				Scanner::Update();
 			}

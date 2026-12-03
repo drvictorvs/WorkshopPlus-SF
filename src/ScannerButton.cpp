@@ -91,6 +91,13 @@ namespace WSA::ScannerButton
 	{
 		const auto& s = Settings::Get();
 		if (!s.enabled || !s.decorateButton) {
+			// Switched off in play (OSF Settings): hide the button already on the bar.
+			if (g_button.Made()) {
+				if (auto* const root = g_button.Movie()) {
+					g_button.Set(root, false, false);
+				}
+			}
+			g_keyWasDown = true;  // a key held when it's switched on doesn't count
 			return;
 		}
 		auto* const root = g_button.Movie();

@@ -327,6 +327,8 @@ namespace WSA::History
 		std::string g_panelText;
 		bool        g_panelFailed{ false };
 		bool        g_panelMade{ false };  // in the current movie
+		float       g_panelX{ 0.0F };      // where the panel was put (fHistoryX, fHistoryY)
+		float       g_panelY{ 0.0F };
 
 		std::string Escape(std::string_view a_text)
 		{
@@ -376,6 +378,7 @@ namespace WSA::History
 			static const RE::BSFixedString name{ "WorkshopMenu" };
 			if (!ui || !ui->IsMenuOpen(name)) {
 				g_panelMovie = nullptr;
+				g_panelMade = false;  // gone with the menu
 				return;
 			}
 			const auto movie = ui->GetMenuMovie(name);
@@ -415,6 +418,8 @@ namespace WSA::History
 				panel.SetMember("mouseChildren", Value(false));
 				panel.SetMember("x", Value(static_cast<double>(s.historyX)));
 				panel.SetMember("y", Value(static_cast<double>(s.historyY)));
+				g_panelX = s.historyX;
+				g_panelY = s.historyY;
 				field.SetMember("name", Value("Text_tf"));
 				field.SetMember("embedFonts", Value(true));
 				field.SetMember("multiline", Value(true));
@@ -426,6 +431,14 @@ namespace WSA::History
 				g_panelText.clear();
 				REX::INFO("History panel added to the workshop menu");
 				g_panelMade = true;
+			}
+
+			// Moved in OSF Settings while the menu is open.
+			if (g_panelX != s.historyX || g_panelY != s.historyY) {
+				g_panelX = s.historyX;
+				g_panelY = s.historyY;
+				panel.SetMember("x", Value(static_cast<double>(g_panelX)));
+				panel.SetMember("y", Value(static_cast<double>(g_panelY)));
 			}
 
 			const bool shown = wanted;
@@ -505,6 +518,14 @@ namespace WSA::History
 	{
 		const auto& s = Settings::Get();
 		if (!s.enabled || !s.history) {
+			// Switched off in play (OSF Settings): the history goes, and with it the panel.
+			std::scoped_lock lock(g_lock);
+			if (!g_entries.empty() || g_pending || g_panelMade) {
+				g_entries.clear();
+				g_done = 0;
+				g_pending.reset();
+				Panel();
+			}
 			return;
 		}
 		std::scoped_lock lock(g_lock);

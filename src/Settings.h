@@ -2,7 +2,9 @@
 
 namespace WSA
 {
-	// Values come from Data/SFSE/Plugins/WorkshopPlusSF.ini.
+	// Values come from Data/SFSE/Plugins/WorkshopPlusSF.ini, or from OSF Settings when it is installed
+	// (OSF.cpp: all but enabled = false, which keeps the plugin from loading, and debugLog). The plugin
+	// reads them as it uses them, so changes made there apply in play.
 	struct Settings
 	{
 		// [General]

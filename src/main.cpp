@@ -1,6 +1,7 @@
 #include "AddressCheck.h"
 #include "History.h"
 #include "MenuTick.h"
+#include "OSF.h"
 #include "Scanner.h"
 #include "Selection.h"
 #include "Settings.h"
@@ -11,11 +12,36 @@ namespace
 
 	void OnMessage(SFSE::MessagingInterface::Message* a_msg)
 	{
-		if (a_msg && a_msg->type == SFSE::MessagingInterface::kPostDataLoad && g_active) {
+		if (!a_msg) {
+			return;
+		}
+		switch (a_msg->type) {
+		case SFSE::MessagingInterface::kPostLoad:
+			// OSF Settings starts its services during its own plugin load; kPostLoad is the earliest
+			// point that doesn't depend on load order. Also delivers any queued Mod Issues.
+			WSA::OSF::Connect();
+			break;
+		case SFSE::MessagingInterface::kPostDataLoad:
+			if (!g_active) {
+				break;
+			}
+			// Values OSF Settings had ready only after kPostLoad.
+			WSA::OSF::ApplyChanges();
 			WSA::Scanner::CheckTemplate();
 			REX::INFO("Ready");
+			break;
+		default:
+			break;
 		}
 	}
+
+	void ReportInactive(const std::string& a_why, const std::string& a_nextSteps)
+	{
+		WSA::OSF::ReportIssue("inactive", "Workshop Plus is inactive",
+			"The scanner and workshop mode work as in the game. " + a_why, a_nextSteps);
+	}
+
+	constexpr const char* kUpdate = "Check for an update of Workshop Plus. WorkshopPlusSF.log (Documents\\My Games\\Starfield\\SFSE\\Logs) says which part failed.";
 }
 
 SFSE_PLUGIN_LOAD(const SFSE::LoadInterface* a_sfse)
@@ -41,14 +67,42 @@ SFSE_PLUGIN_LOAD(const SFSE::LoadInterface* a_sfse)
 
 	// Check every Address Library ID up front, so a missing one leaves the game untouched instead of
 	// ending it; then check the calls before patching them.
-	// Each part checks its calls before patching and patches nothing if they differ.
-	g_active = WSA::Address::AllPresent();
-	if (g_active) {
+	// Each part checks its calls before patching and patches nothing if they differ. The parts that
+	// settings switch on and off (history, the Decorate button, hold to open) go in whatever the
+	// settings say, and check them as they run, so a change in OSF Settings applies in play.
+	std::string missing;
+	g_active = WSA::Address::AllPresent(&missing);
+	if (!g_active) {
+		ReportInactive("Missing from the Address Library: " + missing + ".",
+			"Install the Address Library for SFSE Plugins that matches your game version, or update Workshop Plus.");
+	} else {
 		const bool scanner = WSA::Scanner::Install();
 		const bool selection = WSA::Selection::Install();
-		const bool history = settings.history && WSA::History::Install();
-		WSA::MenuTick::Install(scanner, selection && settings.holdToOpenDoor, settings.decorateButton, history);
+		const bool history = WSA::History::Install();
+		const bool menus = WSA::MenuTick::Install(scanner, selection, true, history);
 		g_active = scanner || selection;
+		if (!g_active) {
+			ReportInactive("The game's code isn't what this version expects.", kUpdate);
+		} else {
+			if (!scanner) {
+				WSA::OSF::ReportIssue("scanner", "Workshop Plus: no workshop from the scanner",
+					"The scanner's outpost button works as in the game: no decorate workshop, no Decorate button. The game's code isn't what this version expects.",
+					kUpdate, false);
+			}
+			if (!selection) {
+				WSA::OSF::ReportIssue("selection", "Workshop Plus: only the workshop's own items can be moved",
+					"Workshop mode picks what the game lets it pick. The game's code isn't what this version expects.", kUpdate, false);
+			}
+			if (!history) {
+				WSA::OSF::ReportIssue("history", "Workshop Plus: no undo and redo",
+					"Ctrl+Z and Ctrl+Y do nothing in workshop mode. The game's code isn't what this version expects.", kUpdate, false);
+			}
+			if (!menus) {
+				WSA::OSF::ReportIssue("menus", "Workshop Plus: no menu buttons, and the workshop it places stays",
+					"No Decorate button on the scanner, no hold to open doors, no undo and redo, and the workshop the plugin places isn't removed when you leave workshop mode; changes in OSF Settings apply at the next start. The game's code isn't what this version expects.",
+					kUpdate, false);
+			}
+		}
 	}
 	if (!g_active) {
 		REX::ERROR("The plugin stays inactive");

@@ -1,0 +1,224 @@
+{
+  "schemaVersion": 1,
+  "title": "Workshop Plus",
+  "description": "Open the workshop from the hand scanner wherever you are, and move the objects that were already there.",
+  "groups": {
+    "General": [
+      {
+        "key": "enabled",
+        "type": "bool",
+        "label": "Enabled",
+        "default": true,
+        "hint": "Off: the scanner and workshop mode work as in the game. bEnabled = 0 in WorkshopPlusSF.ini keeps the plugin from loading at all, whatever this says."
+      },
+      {
+        "key": "decorateKey",
+        "type": "key",
+        "label": "Decorate key (hold with the outpost button)",
+        "default": "L Shift",
+        "hint": "Hold it with the scanner's outpost button to open a decorate workshop where you are; either Shift, Ctrl or Alt counts. The button alone does what the game does. Unbound: the button alone opens a decorate workshop wherever the game would refuse an outpost, and places outposts where they may go."
+      },
+      {
+        "key": "workshopTemplate",
+        "type": "enum",
+        "label": "Workshop",
+        "default": "shipDecoration",
+        "options": {
+          "shipDecoration": "Ship decoration marker",
+          "playerHome": "Player home workshop",
+          "outpostBeacon": "Outpost beacon",
+          "ini": "Form ID in the INI (iWorkshopTemplate)"
+        },
+        "requires": "restart",
+        "hint": "The workshop placed where you open it; its keywords decide the build menu's categories. Ship decoration marker and player home workshop (a lever): decorations, furniture, displays, crafting, interior lights. Outpost beacon: every outpost category (the beacon itself)."
+      },
+      {
+        "key": "removeWorkshop",
+        "type": "bool",
+        "label": "Remove the workshop afterwards",
+        "default": true,
+        "hint": "When you leave workshop mode, the plugin removes the workshop it placed; what you built stays and saves as usual, and the next workshop there can pick it. Off: the workshop stays where it was placed (unseen) and the scanner opens it again in its area, but no outpost can then go there."
+      },
+      {
+        "key": "autosaveOnWorkshop",
+        "type": "enum",
+        "label": "Autosave when workshop mode starts",
+        "default": "decorating",
+        "options": {
+          "never": "Never",
+          "decorating": "When decorating with this plugin",
+          "any": "Any workshop mode"
+        },
+        "hint": "Any workshop mode: your ship, an outpost, or decorating. If the game doesn't allow saving at that moment, the plugin keeps asking for a few seconds, then gives up (the log says so)."
+      }
+    ],
+    "Scanner": [
+      {
+        "key": "decorateButton",
+        "type": "bool",
+        "label": "Decorate button",
+        "default": true,
+        "hint": "A Decorate button on the hand scanner's bar, next to the outpost button: press its key or click it to open a decorate workshop where you are. It is hidden where the outpost button itself reads Decorate (in an outpost's area)."
+      },
+      {
+        "key": "decorateButtonKey",
+        "type": "key",
+        "label": "Decorate button key",
+        "default": "J",
+        "hint": "The Decorate button's key while the scanner is open. Unbound: click only."
+      },
+      {
+        "key": "decorateLabel",
+        "type": "string",
+        "label": "Decorate button label",
+        "default": "$DECORATE",
+        "maxLength": 128,
+        "hint": "A text starting with $ is the game's own text in your game's language (from its interface translation files, e.g. $DECORATE); anything else is shown as written."
+      }
+    ],
+    "History": [
+      {
+        "key": "history",
+        "type": "bool",
+        "label": "Undo and redo",
+        "default": true,
+        "hint": "In workshop mode, Ctrl+Z undoes your last move and Ctrl+Y (or Ctrl+Shift+Z) redoes it. Things standing on what you moved go back with it. The history lasts until you leave workshop mode. Placing and removing aren't in the history yet."
+      },
+      {
+        "key": "historyWindow",
+        "type": "bool",
+        "label": "History panel",
+        "default": true,
+        "hint": "Shows the history in a panel on the workshop menu (once there is something in it)."
+      },
+      {
+        "key": "historyTitle",
+        "type": "string",
+        "label": "Panel title",
+        "default": "HISTORY",
+        "maxLength": 128,
+        "hint": "The game has no text for it; write it in your language. Undo, redo and move are the game's own words."
+      },
+      { "key": "historyLines", "type": "int", "label": "Panel lines", "default": 10, "min": 1, "max": 40 },
+      { "key": "historyFontSize", "type": "int", "label": "Panel font size", "default": 16, "min": 8, "max": 48 },
+      {
+        "key": "historyX",
+        "type": "float",
+        "label": "Panel left edge",
+        "default": 50.0,
+        "min": 0.0,
+        "max": 1920.0,
+        "step": 10.0,
+        "hint": "The panel's top-left corner, in the menu's 1920x1080 layout (it scales with your resolution)."
+      },
+      {
+        "key": "historyY",
+        "type": "float",
+        "label": "Panel top edge",
+        "default": 300.0,
+        "min": 0.0,
+        "max": 1080.0,
+        "step": 10.0,
+        "hint": "The panel's top-left corner, in the menu's 1920x1080 layout (it scales with your resolution)."
+      }
+    ],
+    "Selection": [
+      {
+        "key": "selectAnyObject",
+        "type": "bool",
+        "label": "Move any object",
+        "default": true,
+        "hint": "In workshop mode (any workshop: ships, homes, outposts, the plugin's), objects that aren't the workshop's can be picked and moved like the items you built: furniture, containers, lights, movable statics and decorations."
+      },
+      {
+        "key": "selectLooseItems",
+        "type": "bool",
+        "label": "Loose items",
+        "default": true,
+        "hint": "Also loose items: misc objects, books, weapons, armor, ammo, food and drink."
+      },
+      {
+        "key": "selectStatics",
+        "type": "bool",
+        "label": "Statics",
+        "default": true,
+        "hint": "Also plain statics. Walls, floors and other architecture are statics too, so aiming at the floor then selects the floor."
+      },
+      {
+        "key": "selectPackIns",
+        "type": "bool",
+        "label": "Pack-ins",
+        "default": true,
+        "hint": "Also pack-ins: prefab groups of objects placed as one, such as signs and clutter sets."
+      },
+      {
+        "key": "selectDoors",
+        "type": "bool",
+        "label": "Doors",
+        "default": true,
+        "hint": "Also doors that open in place. In workshop mode, E then moves a door instead of opening it (hold E to open it, see below). Off: E opens doors in workshop mode, as in the game."
+      },
+      {
+        "key": "holdToOpenDoor",
+        "type": "bool",
+        "label": "Hold to open doors",
+        "default": true,
+        "hint": "Hold E on a door that E moves to open it instead; a hint button shows next to the E button."
+      },
+      {
+        "key": "openDoorHoldTime",
+        "type": "float",
+        "label": "Hold time (seconds)",
+        "default": 0.15,
+        "min": 0.0,
+        "max": 2.0,
+        "step": 0.05,
+        "hint": "After a 0.2 s start delay, as the game's holds. The menu's other holds, such as Delete, keep their own timing."
+      },
+      {
+        "key": "openDoorLabel",
+        "type": "string",
+        "label": "Hold hint label",
+        "default": "$OPEN",
+        "maxLength": 128,
+        "hint": "The hint button's label, shown with E and the game's hold underline on its key cap next to the E button while you aim at such a door. $OPEN is the game's own text in your language."
+      },
+      {
+        "key": "openDoorHoldKey",
+        "type": "key",
+        "label": "Hold key",
+        "default": "E",
+        "allowUnbound": false,
+        "hint": "The key held: E is the game's default for the workshop's confirm control. Change it if you moved that control to another key."
+      },
+      {
+        "key": "selectLoadDoors",
+        "type": "bool",
+        "label": "Load doors",
+        "default": false,
+        "hint": "Also doors to another place. Coming through from the other side, you still arrive where the door used to be."
+      },
+      {
+        "key": "selectInShips",
+        "type": "bool",
+        "label": "Objects inside ships",
+        "default": true,
+        "hint": "Also objects inside a ship (other than its workshop items): clutter, furniture, containers, lights. A ship's modules (also a parked ship's outside) are never selectable. Turn it off if moving things in ships crashes your game."
+      },
+      {
+        "key": "selectShipStatics",
+        "type": "bool",
+        "label": "Statics and pack-ins inside ships",
+        "default": false,
+        "hint": "In ships, also statics and pack-ins. Off by default: a hab's walls, netting and built-in screens are statics, and moving them crashed the game."
+      },
+      {
+        "key": "releaseUnmoved",
+        "type": "bool",
+        "label": "Release what you didn't move",
+        "default": true,
+        "hint": "An object you only looked at stops being the workshop's when you look at something else, if it hasn't moved. Off: every object you look at stays the workshop's (and can be stored, or scrapped)."
+      }
+    ]
+  }
+}

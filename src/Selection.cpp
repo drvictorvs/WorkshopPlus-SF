@@ -303,7 +303,7 @@ namespace WSA::Selection
 		bool MovableDoor(RE::TESObjectREFR* a_ref)
 		{
 			const auto& s = Settings::Get();
-			if (!a_ref || !s.selectAnyObject || !s.selectDoors) {
+			if (!a_ref || !s.enabled || !s.selectAnyObject || !s.selectDoors) {
 				return false;
 			}
 			auto* const base = Engine::BaseObject(a_ref);
@@ -351,7 +351,7 @@ namespace WSA::Selection
 			static REL::Relocation<RefTest> isItem{ GameID::IsWorkshopItem };
 			// Already linked to this workshop (the item test can still say no): nothing to do.
 			const bool linkedHere = Engine::OwningWorkshop(a_ref) == workshop;
-			if ((!accepted || !isItem(a_ref)) && !linkedHere && Settings::Get().selectAnyObject) {
+			if ((!accepted || !isItem(a_ref)) && !linkedHere && Settings::Get().enabled && Settings::Get().selectAnyObject) {
 				if (const auto* why = Refusal(a_ref, workshop)) {
 					LogRefusal(a_ref, why);
 					// What tells a hab's structure from clutter isn't known yet: log what the game's ship
@@ -425,8 +425,10 @@ namespace WSA::Selection
 
 			g_actionHandler = reinterpret_cast<ActionHandler>(GameID::MenuActionHandler.address());
 
-			// For hold to open (dropping the move sent on release) and the detailed log.
-			if ((Settings::Get().debugLog || Settings::Get().holdToOpenDoor) && IsCallTo(GameID::kActionCall, GameID::MenuActionHandler) &&
+			// For hold to open (dropping the move sent on release) and the detailed log. In whatever the
+			// settings say, as hold to open can be switched on in play (OSF Settings); otherwise it only
+			// passes the action on.
+			if (IsCallTo(GameID::kActionCall, GameID::MenuActionHandler) &&
 				IsJumpTo(GameID::kActionSinkJump, GameID::MenuActionHandler)) {
 				REL::GetTrampoline().write_call<5>(Address(GameID::kActionCall), &ActionReceived);
 				REL::GetTrampoline().write_jmp<5>(Address(GameID::kActionSinkJump), &ActionReceived);

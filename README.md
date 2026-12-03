@@ -2,9 +2,9 @@
 
 An SFSE plugin for Starfield that opens the workshop from the hand scanner wherever you are: the same build mode you get when decorating your ship, in a city, a station, a cave or open ground. Open the scanner and press J (its Decorate button) or the outpost button with Shift held; you get workshop mode where you stand. The button alone still places outposts. And in workshop mode, the objects that were already there (furniture, containers, lights, doors, clutter) can be picked and moved like the ones you built.
 
-Status: 0.12.0. Opening the workshop anywhere works in game since 0.1.0, and selecting other objects since 0.2.0. Moving doors with E (0.3.5), Shift + outpost button and outposts first (0.4.0), and the buttons the plugin adds to the scanner and workshop menus (0.8.0) work, as do J for Decorate, moving what you built after its workshop was removed (0.9.2), holding E to open a door, and pack-ins. Autosave on entering workshop mode (0.10.0) and undo/redo of moves (0.11.4) are untested.
+Status: 0.13.0. Opening the workshop anywhere works in game since 0.1.0, and selecting other objects since 0.2.0. Moving doors with E (0.3.5), Shift + outpost button and outposts first (0.4.0), and the buttons the plugin adds to the scanner and workshop menus (0.8.0) work, as do J for Decorate, moving what you built after its workshop was removed (0.9.2), holding E to open a door, and pack-ins. Autosave on entering workshop mode (0.10.0), undo/redo of moves (0.11.4) and the OSF Settings page (0.13.0) are untested.
 
-Requires [SFSE](https://www.nexusmods.com/starfield/mods/106) and [Address Library for SFSE Plugins](https://www.nexusmods.com/starfield/mods/3256). Built for Starfield 1.16.244. No plugin (ESM/ESP) needed.
+Requires [SFSE](https://www.nexusmods.com/starfield/mods/106) and [Address Library for SFSE Plugins](https://www.nexusmods.com/starfield/mods/3256). Built for Starfield 1.16.244. No plugin (ESM/ESP) needed. Optional: [OSF Settings](https://github.com/ozooma10/osf-settings) 1.0.0, for an in-game settings page.
 
 ## Use
 
@@ -18,6 +18,15 @@ Requires [SFSE](https://www.nexusmods.com/starfield/mods/106) and [Address Libra
 - **Moving what was already there:** in workshop mode (any workshop: your ship, home, an outpost, or the plugin's), aim at furniture, a container, a light, a door, a decoration or a loose item and it is highlighted like your own items: E to move it. For doors, E then moves the door and holding E opens it (an OPEN button with E and the game's hold underline on its key cap shows next to the E button while you aim at such a door); `bSelectDoors = 0` gives E back to opening. Not selectable: people and creatures, activators, terminals, markers, plants you can harvest, anything a quest uses, objects that belong to another workshop, and ship parts: the modules of any ship, and, inside a ship, statics and pack-ins (a hab's walls, netting and built-in screens, which crashed the game when moved) unless `bSelectShipStatics = 1`. Other things in ships, such as clutter, furniture and containers, are selectable. Anything you built is selectable whatever its kind, also after the workshop you built it in is gone. Plain statics are selectable too, and they include walls and floors (`bSelectStatics = 0` turns them off), as are pack-ins, prefab groups such as signs and clutter sets (`bSelectPackIns`); load doors (to another place) only with `bSelectLoadDoors = 1`.
 
 ## Settings
+
+All settings are on the plugin's OSF Settings page (Workshop Plus), or in `Data\SFSE\Plugins\WorkshopPlusSF.ini` without OSF Settings.
+
+With OSF Settings installed:
+
+- its values replace the INI's, except two: `bEnabled = 0` in the INI still keeps the plugin from loading at all (the page's Enabled switches it off and on in play), and `bDebugLog` is read from the INI;
+- changes there apply while the game runs; the Workshop setting (`iWorkshopTemplate`) applies at the next start, and offers the INI's form ID as a choice for a template other than the three below;
+- keys are bound by pressing them: for the decorate key, either Shift (Ctrl, Alt) counts, whichever side you bind;
+- if the plugin can't run on your game version, or a part of it can't, it says so in OSF Settings' Mod Issues tab, as well as in the log.
 
 `Data\SFSE\Plugins\WorkshopPlusSF.ini`:
 
@@ -66,7 +75,7 @@ Requires [SFSE](https://www.nexusmods.com/starfield/mods/106) and [Address Libra
 - **The Decorate button:** on the scanner's bar. Its key (J) is watched while the scanner is open. It shows while the outpost button (the bar's second) is on screen and doesn't read Decorate, and is enabled when that button is; the plugin knows both from the scanner's lookup. The key or a click marks the next outpost request as decorating and presses the outpost button through the menu's public `ProcessUserEvent`.
 - **Hold E to open a door:** while you aim at a door E moves, the plugin times how long E is held. Once the hold completes, it runs the menu's "open" action (action 0x1000, as for any door) and drops the move action the E button sends on release (the plugin calls through the menu's action handler, ID 96259, from its two callers). The hint button on the workshop menu's bar shows while you aim at such a door; clicking it opens the door too.
 
-Before doing anything, the plugin checks that every Address Library ID it uses exists for the running game version, and that each of the calls and jumps it replaces is still the expected call. If not, it logs why and leaves that part out (or stays inactive).
+Before doing anything, the plugin checks that every Address Library ID it uses exists for the running game version, and that each of the calls and jumps it replaces is still the expected call. If not, it logs why and leaves that part out (or stays inactive), and lists it in OSF Settings' Mod Issues tab when that is installed. The parts that settings switch on and off (undo and redo, the Decorate button, hold to open) are put in place whatever the settings say, and check them as they run.
 
 The log is at `Documents\My Games\Starfield\SFSE\Logs\WorkshopPlusSF.log`. It records each time the plugin places a workshop, whose workshop the game opened when the scanner closes, and each object it makes a workshop's item and keeps; `bDebugLog = 1` adds the objects it refuses (once each, with the reason), the ones it releases, for each object linked to the workshop that you aim at, whether the game lets you move it, with the parts of that check, each time that changes (`Menu:` lines), and each action the workshop menu sends, with the object you aim at (`Action:` lines).
 
@@ -75,7 +84,6 @@ The log is at `Documents\My Games\Starfield\SFSE\Logs\WorkshopPlusSF.log`. It re
 - A load door you move keeps sending you, from its other side, to where it used to be.
 - Objects the plugin made a workshop's items and you moved stay that workshop's items (they can be stored or scrapped there like your own).
 - If you leave workshop mode while still looking at an object you didn't move, it stays the workshop's item until you look elsewhere in workshop mode later in the same session; after loading a save, it stays the workshop's item.
-- Settings in OSF Settings.
 
 ## Build
 
@@ -93,13 +101,16 @@ xmake f -c -m releasedbg
 xmake build -v
 ```
 
-`WorkshopPlusSF.dll` and `.pdb` land in `build\windows\x64\releasedbg\`, and each build also copies them to `dist\Data\SFSE\Plugins\`, next to the INI, so `dist\Data` holds the complete mod (git ignores the copies). With `XSE_SF_MODS_PATH` (or `XSE_SF_GAME_PATH`) set, `xmake install` copies them and the INI into place. Otherwise, make a mod with:
+`WorkshopPlusSF.dll` and `.pdb` land in `build\windows\x64\releasedbg\`, and each build also copies them to `dist\Data\SFSE\Plugins\`, next to the INI, so `dist\Data` holds the complete mod (git ignores the copies). With `XSE_SF_MODS_PATH` (or `XSE_SF_GAME_PATH`) set, `xmake install` copies them, the INI and the OSF Settings schema into place. Otherwise, make a mod with:
 
 ```
 Data/SFSE/Plugins/WorkshopPlusSF.dll
 Data/SFSE/Plugins/WorkshopPlusSF.pdb
 Data/SFSE/Plugins/WorkshopPlusSF.ini
+Data/SFSE/Plugins/OSF/Settings/schemas/workshopplus-sf.json
 ```
+
+`src/vendor/` holds the [OSF Settings](https://github.com/ozooma10/osf-settings) SDK headers (GPL-3.0 with a modding exception; see its README); the plugin builds and runs without OSF Settings installed.
 
 ## License
 
