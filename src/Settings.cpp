@@ -18,6 +18,9 @@ namespace WSA
 			const char* key;
 			Kind        kind;
 			void*       target;
+			// Keys from before 0.16.0 that now set the same thing in more than one place.
+			void* also{ nullptr };
+			void* alsoToo{ nullptr };
 		};
 
 		std::string Trim(std::string_view a_text)
@@ -78,7 +81,11 @@ namespace WSA
 			}
 			switch (a_opt.kind) {
 			case Kind::Bool:
-				*static_cast<bool*>(a_opt.target) = *v != 0;
+				for (auto* target : { a_opt.target, a_opt.also, a_opt.alsoToo }) {
+					if (target) {
+						*static_cast<bool*>(target) = *v != 0;
+					}
+				}
 				break;
 			case Kind::Number:
 				*static_cast<std::uint32_t*>(a_opt.target) = static_cast<std::uint32_t>(*v);
@@ -89,9 +96,31 @@ namespace WSA
 		}
 	}
 
+	std::string Settings::Describe(const PlaceRules& a_rules)
+	{
+		if (!a_rules.objects) {
+			return "off";
+		}
+		std::string text = "on:";
+		const std::pair<bool, const char*> kinds[]{
+			{ a_rules.statics, "STAT" }, { a_rules.movableStatics, "MSTT" }, { a_rules.packIns, "PKIN" },
+			{ a_rules.packInPieces, "pack-in pieces" }, { a_rules.furniture, "FURN" }, { a_rules.containers, "CONT" },
+			{ a_rules.lights, "LIGH" }, { a_rules.doors, "DOOR" }, { a_rules.loadDoors, "load doors" },
+			{ a_rules.activators, "ACTI" }, { a_rules.terminals, "TERM" }, { a_rules.looseItems, "loose items" },
+			{ a_rules.generic, "GBFM" }
+		};
+		for (const auto& [on, name] : kinds) {
+			if (on) {
+				text += ' ';
+				text += name;
+			}
+		}
+		return text;
+	}
+
 	void Settings::Load()
 	{
-		const Option options[]{
+		std::vector<Option> options{
 			{ "General", "bEnabled", Kind::Bool, &enabled },
 			{ "General", "iDecorateKey", Kind::Number, &decorateKey },
 			{ "General", "iWorkshopTemplate", Kind::Number, &workshopTemplate },
@@ -108,22 +137,30 @@ namespace WSA
 			{ "History", "iHistoryFontSize", Kind::Number, &historyFontSize },
 			{ "History", "fHistoryX", Kind::Float, &historyX },
 			{ "History", "fHistoryY", Kind::Float, &historyY },
-			{ "Selection", "bSelectInShips", Kind::Bool, &selectInShips },
-			{ "Selection", "bSelectShipStatics", Kind::Bool, &selectShipStatics },
 			{ "Selection", "bShowLocked", Kind::Bool, &showLocked },
 			{ "Selection", "sLockedMessage", Kind::String, &lockedMessage },
 			{ "Selection", "bSelectAnyObject", Kind::Bool, &selectAnyObject },
-			{ "Selection", "bSelectLooseItems", Kind::Bool, &selectLooseItems },
-			{ "Selection", "bSelectStatics", Kind::Bool, &selectStatics },
-			{ "Selection", "bSelectPackIns", Kind::Bool, &selectPackIns },
-			{ "Selection", "bSelectDoors", Kind::Bool, &selectDoors },
-			{ "Selection", "bSelectLoadDoors", Kind::Bool, &selectLoadDoors },
 			{ "Selection", "bHoldToOpenDoor", Kind::Bool, &holdToOpenDoor },
 			{ "Selection", "fOpenDoorHoldTime", Kind::Float, &openDoorHoldTime },
 			{ "Selection", "sOpenDoorLabel", Kind::String, &openDoorLabel },
 			{ "Selection", "iOpenDoorHoldKey", Kind::Number, &openDoorHoldKey },
 			{ "Selection", "bReleaseUnmoved", Kind::Bool, &releaseUnmoved },
+			// Before 0.16.0, [Selection] had one switch per kind for every place (statics and pack-ins
+			// in ships had their own); whichever line comes later in the file wins.
+			{ "Selection", "bSelectLooseItems", Kind::Bool, &outpost.looseItems, &ship.looseItems, &home.looseItems },
+			{ "Selection", "bSelectStatics", Kind::Bool, &outpost.statics, &home.statics },
+			{ "Selection", "bSelectPackIns", Kind::Bool, &outpost.packIns, &home.packIns },
+			{ "Selection", "bSelectDoors", Kind::Bool, &outpost.doors, &ship.doors, &home.doors },
+			{ "Selection", "bSelectLoadDoors", Kind::Bool, &outpost.loadDoors, &ship.loadDoors, &home.loadDoors },
+			{ "Selection", "bSelectInShips", Kind::Bool, &ship.objects },
+			{ "Selection", "bSelectShipStatics", Kind::Bool, &ship.statics, &ship.packIns },
 		};
+		const std::pair<const char*, PlaceRules*> places[]{ { "Outposts", &outpost }, { "Ships", &ship }, { "Homes", &home } };
+		for (const auto& [section, rules] : places) {
+			for (const auto& [key, member] : kPlaceKeys) {
+				options.push_back({ section, key, Kind::Bool, &(rules->*member) });
+			}
+		}
 
 		const auto    path = std::filesystem::path("Data/SFSE/Plugins/WorkshopPlusSF.ini");
 		std::ifstream file(path);

@@ -228,6 +228,7 @@ namespace WSA::Engine
 		case GameID::FormType::Weapon: return "weapon";
 		case GameID::FormType::Ammo: return "ammo";
 		case GameID::FormType::Ingestible: return "ingestible";
+		case GameID::FormType::Terminal: return "terminal";
 		case GameID::FormType::GenericBaseForm: return "generic base form";
 		default: return "";
 		}

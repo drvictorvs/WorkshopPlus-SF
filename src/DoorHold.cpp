@@ -74,7 +74,7 @@ namespace WSA::DoorHold
 	void Update()
 	{
 		const auto& s = Settings::Get();
-		if (!s.enabled || !s.holdToOpenDoor || !s.selectDoors || !s.selectAnyObject) {
+		if (!s.enabled || !s.holdToOpenDoor || !s.selectAnyObject) {
 			// Switched off in play (OSF Settings): hide the hint already on the bar.
 			if (g_hint.Made()) {
 				if (auto* const root = g_hint.Movie()) {

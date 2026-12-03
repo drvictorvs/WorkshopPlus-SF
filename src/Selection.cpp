@@ -66,30 +66,59 @@ namespace WSA::Selection
 			return *reinterpret_cast<RE::TESObjectREFR**>(reinterpret_cast<std::uintptr_t>(a_engine) + GameID::Offset::EngineWorkshop);
 		}
 
-		bool AllowedType(std::uint8_t a_type)
+		using Place = Settings::Place;
+		using PlaceRules = Settings::PlaceRules;
+
+		// Where the workshop in use is, for its rules: a ship (its own workshop, or an object inside a
+		// ship), an outpost (a beacon), or a home (player homes and the plugin's decorate workshops).
+		Place PlaceOf(RE::TESObjectREFR* a_ref, RE::TESObjectREFR* a_workshop)
+		{
+			if (Scanner::IsShipWorkshop(a_workshop) || (a_ref && Engine::InShip(a_ref))) {
+				return Place::Ship;
+			}
+			if (Scanner::IsPlacedWorkshop(a_workshop)) {
+				return Place::Home;
+			}
+			auto* const base = a_workshop ? Engine::BaseObject(a_workshop) : nullptr;
+			return base && Engine::FormID(base) == GameID::kOutpostBeaconActivator ? Place::Outpost : Place::Home;
+		}
+
+		const PlaceRules& RulesFor(RE::TESObjectREFR* a_ref, RE::TESObjectREFR* a_workshop)
+		{
+			return Settings::Get().Rules(PlaceOf(a_ref, a_workshop));
+		}
+
+		bool AllowedType(std::uint8_t a_type, const PlaceRules& a_rules)
 		{
 			namespace T = GameID::FormType;
-			const auto& s = Settings::Get();
 			switch (a_type) {
-			case T::Furniture:
-			case T::Container:
-			case T::Light:
+			case T::Static:
+				return a_rules.statics;
 			case T::MovableStatic:
-			case T::GenericBaseForm:
-				return true;
+				return a_rules.movableStatics;
+			case T::PackIn:
+				return a_rules.packIns;
+			case T::Furniture:
+				return a_rules.furniture;
+			case T::Container:
+				return a_rules.containers;
+			case T::Light:
+				return a_rules.lights;
+			case T::Door:
+				return a_rules.doors || a_rules.loadDoors;  // which of the two: see Refusal
+			case T::Activator:
+				return a_rules.activators;
+			case T::Terminal:
+				return a_rules.terminals;
 			case T::Misc:
 			case T::Book:
 			case T::Armor:
 			case T::Weapon:
 			case T::Ammo:
 			case T::Ingestible:
-				return s.selectLooseItems;
-			case T::Static:
-				return s.selectStatics;
-			case T::PackIn:
-				return s.selectPackIns;
-			case T::Door:
-				return s.selectDoors;
+				return a_rules.looseItems;
+			case T::GenericBaseForm:
+				return a_rules.generic;
 			default:
 				return false;
 			}
@@ -108,23 +137,26 @@ namespace WSA::Selection
 			if (!base) {
 				return "kind of object";
 			}
+			// Other workshops (outpost beacons, ship decoration markers) are activators.
+			if (Engine::HasExtra(a_ref, GameID::kExtraWorkshop)) {
+				return "a workshop";
+			}
+			const auto& rules = RulesFor(a_ref, a_workshop);
+			if (!rules.objects) {
+				return "off in this place";
+			}
 			// What you built (a reference made in play) is selectable whatever its kind: once the
 			// workshop it was built in is removed, only the plugin offers it. Not workshops themselves.
 			const bool built = Engine::FormID(a_ref) >= 0xFF000000 && !Engine::HasExtra(a_ref, GameID::kExtraWorkshop) &&
 			                   Engine::FormID(base) != Settings::Get().workshopTemplate;
-			if (!built && !AllowedType(Engine::FormType(base))) {
+			if (!built && !AllowedType(Engine::FormType(base), rules)) {
 				return "kind of object";
 			}
-			if (Engine::FormType(base) == GameID::FormType::Door && !Settings::Get().selectLoadDoors && Engine::IsLoadDoor(a_ref)) {
-				return "load door";
+			if (!built && Engine::FormType(base) == GameID::FormType::Door && !(Engine::IsLoadDoor(a_ref) ? rules.loadDoors : rules.doors)) {
+				return Engine::IsLoadDoor(a_ref) ? "load door" : "door";
 			}
 			if (Engine::HasExtra(a_ref, GameID::kExtraAliasInstanceArray)) {
 				return "used by a quest";
-			}
-			// Inside a ship (or a ship's own workshop), everything that isn't already a workshop item
-			// stays out unless bSelectInShips is on.
-			if (!Settings::Get().selectInShips && (Engine::InShip(a_ref) || Scanner::IsShipWorkshop(a_workshop))) {
-				return "inside a ship";
 			}
 			if (Engine::LiveOwningWorkshop(a_ref)) {
 				return "belongs to another workshop";
@@ -148,21 +180,13 @@ namespace WSA::Selection
 			if (Engine::HasExtra(a_ref, GameID::kExtraBlueprintPartOrigin)) {
 				return "part of a ship's structure";
 			}
-			// An object a pack-in spawned (one of its group), not the pack-in reference itself.
+			// An object a pack-in spawned (one of its group), not the pack-in reference itself, unless
+			// the place's rules allow those (bPackInPieces).
 			auto* const        base = Engine::BaseObject(a_ref);
 			const std::uint8_t type = base ? Engine::FormType(base) : std::uint8_t{ 0 };
-			if (type != GameID::FormType::PackIn &&
+			if (type != GameID::FormType::PackIn && !RulesFor(a_ref, a_workshop).packInPieces &&
 				(Engine::HasExtra(a_ref, GameID::kExtraSourcePackIn) || Engine::HasExtra(a_ref, GameID::kExtraGroupedPackin))) {
 				return "part of a pack-in";
-			}
-			// Statics and pack-ins in a ship (or a ship's own workshop) that carry none of the above stay
-			// locked too, unless bSelectShipStatics is on.
-			if (Settings::Get().selectShipStatics) {
-				return nullptr;
-			}
-			if ((type == GameID::FormType::Static || type == GameID::FormType::PackIn) &&
-				(Engine::InShip(a_ref) || Scanner::IsShipWorkshop(a_workshop))) {
-				return "a static or pack-in in a ship";
 			}
 			return nullptr;
 		}
@@ -422,16 +446,20 @@ namespace WSA::Selection
 			return g_actionHandler(a_event);
 		}
 
-		// A door linked to a workshop (one the plugin made selectable, or one you built), with doors
-		// selectable.
+		// A door linked to a workshop (one the plugin made selectable, or one you built), with that
+		// kind of door selectable where the workshop in use is.
 		bool MovableDoor(RE::TESObjectREFR* a_ref)
 		{
 			const auto& s = Settings::Get();
-			if (!a_ref || !s.enabled || !s.selectAnyObject || !s.selectDoors) {
+			if (!a_ref || !s.enabled || !s.selectAnyObject) {
 				return false;
 			}
 			auto* const base = Engine::BaseObject(a_ref);
-			return base && Engine::FormType(base) == GameID::FormType::Door && Engine::LiveOwningWorkshop(a_ref);
+			if (!base || Engine::FormType(base) != GameID::FormType::Door || !Engine::LiveOwningWorkshop(a_ref)) {
+				return false;
+			}
+			const auto& rules = RulesFor(a_ref, Engine::WorkshopInUse());
+			return rules.objects && (Engine::IsLoadDoor(a_ref) ? rules.loadDoors : rules.doors);
 		}
 
 		// The menu offers "open" for doors that open in place, and "open" takes E. A movable door is
@@ -613,12 +641,12 @@ namespace WSA::Selection
 		const char* const               risk = workshop ? CrashRisk(a_ref, workshop) : nullptr;
 		const char* const               locked = LockedReason(a_ref);
 		return std::format(
-			"{:08X} \"{}\" (base {:08X}, type {:#04x} {}); at ({:.0f}, {:.0f}, {:.0f}); {}; in a ship {}; workshop in use {:08X} (a ship's {}); "
+			"{:08X} \"{}\" (base {:08X}, type {:#04x} {}); at ({:.0f}, {:.0f}, {:.0f}); {}; in a ship {}; workshop in use {:08X} (a ship's {}; {} rules); "
 			"blueprint snap data {}, ship module keyword {}, quest alias {}; workshop item of {:08X} (the workshop's item {}); stands on {:08X}; "
 			"{} stacked on it; extra data {}; crash risk: {}; locked: {}",
 			Engine::FormID(a_ref), Engine::DisplayName(a_ref), base ? Engine::FormID(base) : 0, type, Engine::FormTypeName(type), position.x,
 			position.y, position.z, Engine::ShipTestInfo(a_ref), Engine::InShip(a_ref), workshop ? Engine::FormID(workshop) : 0,
-			workshop && Scanner::IsShipWorkshop(workshop), Engine::HasExtra(a_ref, GameID::kExtraShipBlueprintSnapData),
+			workshop && Scanner::IsShipWorkshop(workshop), Settings::Name(PlaceOf(a_ref, workshop)), Engine::HasExtra(a_ref, GameID::kExtraShipBlueprintSnapData),
 			Engine::HasKeyword(a_ref, GameID::kShipModuleKeyword), Engine::HasExtra(a_ref, GameID::kExtraAliasInstanceArray),
 			owner ? Engine::FormID(owner) : 0, isItem(a_ref), standsOn ? Engine::FormID(standsOn) : 0, stacked, Engine::ExtraTypes(a_ref),
 			risk ? risk : "none", locked ? "yes" : "no");

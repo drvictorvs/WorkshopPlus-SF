@@ -210,29 +210,30 @@ namespace WSA::OSF
 
 			// [Selection]
 			ReadBool("selectAnyObject", s.selectAnyObject);
-			ReadBool("selectLooseItems", s.selectLooseItems);
-			ReadBool("selectStatics", s.selectStatics);
-			ReadBool("selectPackIns", s.selectPackIns);
-			ReadBool("selectDoors", s.selectDoors);
 			ReadBool("holdToOpenDoor", s.holdToOpenDoor);
 			ReadFloat("openDoorHoldTime", s.openDoorHoldTime);
 			ReadString("openDoorLabel", s.openDoorLabel);
 			ReadKey("openDoorHoldKey", s.openDoorHoldKey);
-			ReadBool("selectLoadDoors", s.selectLoadDoors);
-			ReadBool("selectInShips", s.selectInShips);
-			ReadBool("selectShipStatics", s.selectShipStatics);
 			ReadBool("showLocked", s.showLocked);
 			ReadString("lockedMessage", s.lockedMessage);
 			ReadBool("releaseUnmoved", s.releaseUnmoved);
+
+			// [Outposts], [Ships], [Homes]: outpostStatics, shipStatics, homeStatics...
+			for (const auto place : { Settings::Place::Outpost, Settings::Place::Ship, Settings::Place::Home }) {
+				auto& rules = s.Rules(place);
+				for (const auto& [iniKey, member] : kPlaceKeys) {
+					const auto key = std::string(Settings::Name(place)) + (iniKey + 1);
+					ReadBool(key.c_str(), rules.*member);
+				}
+			}
 
 			REX::INFO("Settings from OSF Settings: enabled {}; workshop template {:08X}; remove after use {}; autosave on workshop {}; decorate key {:#04X}; "
 					  "scanner Decorate button {} (key {:#04X}, \"{}\"); history {} (panel {})",
 				s.enabled, s.workshopTemplate, s.removeWorkshop, s.autosaveOnWorkshop, s.decorateKey, s.decorateButton, s.decorateButtonKey,
 				s.decorateLabel, s.history, s.historyWindow);
-			REX::INFO("Selection from OSF Settings: any object {}, loose items {}, statics {}, pack-ins {}, doors {}, load doors {}, in ships {} (statics {}), show locked {} (\"{}\"), "
-					  "hold to open {} ({:.2f} s, key {:#04X}, \"{}\"), release unmoved {}",
-				s.selectAnyObject, s.selectLooseItems, s.selectStatics, s.selectPackIns, s.selectDoors, s.selectLoadDoors, s.selectInShips,
-				s.selectShipStatics, s.showLocked, s.lockedMessage, s.holdToOpenDoor, s.openDoorHoldTime, s.openDoorHoldKey, s.openDoorLabel, s.releaseUnmoved);
+			REX::INFO("Selection from OSF Settings: any object {}, show locked {} (\"{}\"), hold to open {} ({:.2f} s, key {:#04X}, \"{}\"), release unmoved {}",
+				s.selectAnyObject, s.showLocked, s.lockedMessage, s.holdToOpenDoor, s.openDoorHoldTime, s.openDoorHoldKey, s.openDoorLabel, s.releaseUnmoved);
+			REX::INFO("  outposts {}; ships {}; homes {}", Settings::Describe(s.outpost), Settings::Describe(s.ship), Settings::Describe(s.home));
 		}
 
 		// Runs on an SFSE task, without a main-thread guarantee: only flag the change here.

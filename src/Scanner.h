@@ -19,6 +19,9 @@ namespace WSA::Scanner
 	// plugin didn't place in this session.
 	bool IsShipWorkshop(RE::TESObjectREFR* a_workshop);
 
+	// Whether a workshop is one the plugin placed in this game session (to decorate).
+	bool IsPlacedWorkshop(RE::TESObjectREFR* a_workshop);
+
 	// The next outpost request from the scanner is for decorating, as with the decorate key held (the
 	// scanner's Decorate button), if it comes within two seconds. CancelRequest drops it.
 	void RequestDecorate();

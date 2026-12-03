@@ -342,6 +342,8 @@ namespace WSA::Scanner
 		return a_workshop && (Engine::InShip(a_workshop) || (IsTemplateMarker(a_workshop) && !IsPluginWorkshop(a_workshop)));
 	}
 
+	bool IsPlacedWorkshop(RE::TESObjectREFR* a_workshop) { return IsPluginWorkshop(a_workshop); }
+
 	void RequestDecorate() { g_decorateRequested = std::chrono::steady_clock::now(); }
 
 	void CancelRequest() { g_decorateRequested.reset(); }

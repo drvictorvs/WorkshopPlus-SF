@@ -99,8 +99,22 @@
         "maxLength": 128,
         "hint": "The game has no text for it; write it in your language. Undo, redo and move are the game's own words."
       },
-      { "key": "historyLines", "type": "int", "label": "Panel lines", "default": 10, "min": 1, "max": 40 },
-      { "key": "historyFontSize", "type": "int", "label": "Panel font size", "default": 16, "min": 8, "max": 48 },
+      {
+        "key": "historyLines",
+        "type": "int",
+        "label": "Panel lines",
+        "default": 10,
+        "min": 1,
+        "max": 40
+      },
+      {
+        "key": "historyFontSize",
+        "type": "int",
+        "label": "Panel font size",
+        "default": 16,
+        "min": 8,
+        "max": 48
+      },
       {
         "key": "historyX",
         "type": "float",
@@ -128,35 +142,7 @@
         "type": "bool",
         "label": "Move any object",
         "default": true,
-        "hint": "In workshop mode (any workshop: ships, homes, outposts, the plugin's), objects that aren't the workshop's can be picked and moved like the items you built: furniture, containers, lights, movable statics and decorations."
-      },
-      {
-        "key": "selectLooseItems",
-        "type": "bool",
-        "label": "Loose items",
-        "default": true,
-        "hint": "Also loose items: misc objects, books, weapons, armor, ammo, food and drink."
-      },
-      {
-        "key": "selectStatics",
-        "type": "bool",
-        "label": "Statics",
-        "default": true,
-        "hint": "Also plain statics. Walls, floors and other architecture are statics too, so aiming at the floor then selects the floor."
-      },
-      {
-        "key": "selectPackIns",
-        "type": "bool",
-        "label": "Pack-ins",
-        "default": true,
-        "hint": "Also pack-ins: prefab groups of objects placed as one, such as signs and clutter sets."
-      },
-      {
-        "key": "selectDoors",
-        "type": "bool",
-        "label": "Doors",
-        "default": true,
-        "hint": "Also doors that open in place. In workshop mode, E then moves a door instead of opening it (hold E to open it, see below). Off: E opens doors in workshop mode, as in the game."
+        "hint": "In workshop mode (any workshop: ships, homes, outposts, the plugin's), objects that aren't the workshop's can be picked and moved like the items you built. Which kinds, in each place: the Outposts, Ships and Homes sections. Off: none anywhere."
       },
       {
         "key": "holdToOpenDoor",
@@ -192,32 +178,11 @@
         "hint": "The key held: E is the game's default for the workshop's confirm control. Change it if you moved that control to another key."
       },
       {
-        "key": "selectLoadDoors",
-        "type": "bool",
-        "label": "Load doors",
-        "default": false,
-        "hint": "Also doors to another place. Coming through from the other side, you still arrive where the door used to be."
-      },
-      {
-        "key": "selectInShips",
-        "type": "bool",
-        "label": "Objects inside ships",
-        "default": true,
-        "hint": "Also objects inside a ship (other than its workshop items): clutter, furniture, containers, lights. A ship's modules (also a parked ship's outside) are never selectable. Turn it off if moving things in ships crashes your game."
-      },
-      {
-        "key": "selectShipStatics",
-        "type": "bool",
-        "label": "Move statics and pack-ins inside ships",
-        "default": false,
-        "hint": "In ships, statics and pack-ins can be moved too, except those a ship part or a pack-in spawned (a hab's walls, netting and built-in screens), which are always locked: editing them crashed the game. Off: all statics and pack-ins in ships are locked."
-      },
-      {
         "key": "showLocked",
         "type": "bool",
         "label": "Highlight locked objects",
         "default": true,
-        "hint": "Objects that moving could crash the game with (a ship's modules and what they spawn, such as a hab's structure; objects a pack-in spawned; statics and pack-ins in ships, unless moving them is on) are highlighted like the others, but locked: E on them shows the message below instead of moving them. Off: they can't be picked at all."
+        "hint": "Objects that moving could crash the game with (a ship's modules and what they spawn, such as a hab's structure; the pieces a pack-in placed, where those aren't allowed) are highlighted like the others, but locked: E on them shows the message below instead of moving them. Off: they can't be picked at all."
       },
       {
         "key": "lockedMessage",
@@ -233,6 +198,306 @@
         "label": "Release what you didn't move",
         "default": true,
         "hint": "An object you only looked at stops being the workshop's when you look at something else, if it hasn't moved. Off: every object you look at stays the workshop's (and can be stored, or scrapped)."
+      }
+    ],
+    "Outposts": [
+      {
+        "key": "outpostObjects",
+        "type": "bool",
+        "label": "Objects in outposts",
+        "default": true,
+        "hint": "Objects in an outpost (a beacon's workshop) that aren't its own items can be picked and moved, of the kinds below."
+      },
+      {
+        "key": "outpostStatics",
+        "type": "bool",
+        "label": "Statics (STAT)",
+        "default": true,
+        "hint": "Walls, floors, rocks and other architecture are statics too, so aiming at the floor then selects the floor."
+      },
+      {
+        "key": "outpostMovableStatics",
+        "type": "bool",
+        "label": "Movable statics (MSTT)",
+        "default": true,
+        "hint": "Statics the game can move or animate."
+      },
+      {
+        "key": "outpostPackIns",
+        "type": "bool",
+        "label": "Pack-ins (PKIN)",
+        "default": true,
+        "hint": "A pack-in reference: a prefab group of objects placed as one, such as signs and clutter sets. Moving it moves the whole group."
+      },
+      {
+        "key": "outpostPackInPieces",
+        "type": "bool",
+        "label": "Pieces of pack-ins",
+        "default": false,
+        "hint": "WARNING: may crash the game. Editing these in ships crashed the game every time; here they are untested. The single objects a pack-in placed (one piece of a clutter set or prefab), rather than the group. Off: they are highlighted but locked (see Highlight locked objects)."
+      },
+      {
+        "key": "outpostFurniture",
+        "type": "bool",
+        "label": "Furniture (FURN)",
+        "default": true,
+        "hint": "Chairs, beds, benches, and the workbenches and stations you use."
+      },
+      {
+        "key": "outpostContainers",
+        "type": "bool",
+        "label": "Containers (CONT)",
+        "default": true,
+        "hint": "Chests, lockers, safes and other storage."
+      },
+      {
+        "key": "outpostLights",
+        "type": "bool",
+        "label": "Lights (LIGH)",
+        "default": true,
+        "hint": "Light sources placed on their own."
+      },
+      {
+        "key": "outpostDoors",
+        "type": "bool",
+        "label": "Doors (DOOR)",
+        "default": true,
+        "hint": "Doors that open in place. In workshop mode, E then moves a door instead of opening it (hold E to open it, see Selection). Off: E opens doors in workshop mode, as in the game."
+      },
+      {
+        "key": "outpostLoadDoors",
+        "type": "bool",
+        "label": "Load doors (DOOR)",
+        "default": false,
+        "hint": "Doors to another place. Coming through from the other side, you still arrive where the door used to be."
+      },
+      {
+        "key": "outpostLooseItems",
+        "type": "bool",
+        "label": "Loose items",
+        "default": true,
+        "hint": "Misc objects, books, weapons, armor, ammo, food and drink (MISC, BOOK, WEAP, ARMO, AMMO, ALCH)."
+      },
+      {
+        "key": "outpostGeneric",
+        "type": "bool",
+        "label": "Generic objects (GBFM)",
+        "default": true,
+        "hint": "Objects of the game's generic base form type."
+      },
+      {
+        "key": "outpostActivators",
+        "type": "bool",
+        "label": "Activators (ACTI)",
+        "default": false,
+        "hint": "WARNING: may crash the game. Untested: moving one can also break what its script does. Switches, buttons and other scripted objects. Workshops themselves and quest objects are never selectable."
+      },
+      {
+        "key": "outpostTerminals",
+        "type": "bool",
+        "label": "Terminals (TERM)",
+        "default": false,
+        "hint": "WARNING: may crash the game. Untested: moving one can also break what its script does. Computer terminals."
+      }
+    ],
+    "Ships": [
+      {
+        "key": "shipObjects",
+        "type": "bool",
+        "label": "Objects in ships",
+        "default": true,
+        "hint": "Objects inside a ship (its own workshop mode, or any workshop that sees the ship's interior) that aren't its workshop items can be picked and moved, of the kinds below. A ship's modules and what they spawn (a hab's walls, netting and built-in screens) are always locked: moving them crashed the game. Turn this off if moving things in ships crashes your game."
+      },
+      {
+        "key": "shipStatics",
+        "type": "bool",
+        "label": "Statics (STAT)",
+        "default": false,
+        "hint": "WARNING: may crash the game. Statics in ships crashed the game when moved. The ones known to (spawned by a ship part or a pack-in) stay locked whatever this says; the others are untested. Walls, floors, rocks and other architecture are statics too, so aiming at the floor then selects the floor."
+      },
+      {
+        "key": "shipMovableStatics",
+        "type": "bool",
+        "label": "Movable statics (MSTT)",
+        "default": true,
+        "hint": "Statics the game can move or animate."
+      },
+      {
+        "key": "shipPackIns",
+        "type": "bool",
+        "label": "Pack-ins (PKIN)",
+        "default": false,
+        "hint": "WARNING: may crash the game. Pack-ins in ships were locked until now for the same reason as statics; untested. A pack-in reference: a prefab group of objects placed as one, such as signs and clutter sets. Moving it moves the whole group."
+      },
+      {
+        "key": "shipPackInPieces",
+        "type": "bool",
+        "label": "Pieces of pack-ins",
+        "default": false,
+        "hint": "WARNING: may crash the game. Editing these in a ship crashed the game every time; those of a ship's own parts stay locked whatever this says. The single objects a pack-in placed (one piece of a clutter set or prefab), rather than the group. Off: they are highlighted but locked (see Highlight locked objects)."
+      },
+      {
+        "key": "shipFurniture",
+        "type": "bool",
+        "label": "Furniture (FURN)",
+        "default": true,
+        "hint": "Chairs, beds, benches, and the workbenches and stations you use."
+      },
+      {
+        "key": "shipContainers",
+        "type": "bool",
+        "label": "Containers (CONT)",
+        "default": true,
+        "hint": "Chests, lockers, safes and other storage."
+      },
+      {
+        "key": "shipLights",
+        "type": "bool",
+        "label": "Lights (LIGH)",
+        "default": true,
+        "hint": "Light sources placed on their own."
+      },
+      {
+        "key": "shipDoors",
+        "type": "bool",
+        "label": "Doors (DOOR)",
+        "default": true,
+        "hint": "Doors that open in place. In workshop mode, E then moves a door instead of opening it (hold E to open it, see Selection). Off: E opens doors in workshop mode, as in the game."
+      },
+      {
+        "key": "shipLoadDoors",
+        "type": "bool",
+        "label": "Load doors (DOOR)",
+        "default": false,
+        "hint": "Doors to another place. Coming through from the other side, you still arrive where the door used to be."
+      },
+      {
+        "key": "shipLooseItems",
+        "type": "bool",
+        "label": "Loose items",
+        "default": true,
+        "hint": "Misc objects, books, weapons, armor, ammo, food and drink (MISC, BOOK, WEAP, ARMO, AMMO, ALCH)."
+      },
+      {
+        "key": "shipGeneric",
+        "type": "bool",
+        "label": "Generic objects (GBFM)",
+        "default": true,
+        "hint": "Objects of the game's generic base form type."
+      },
+      {
+        "key": "shipActivators",
+        "type": "bool",
+        "label": "Activators (ACTI)",
+        "default": false,
+        "hint": "WARNING: may crash the game. Untested: moving one can also break what its script does. Switches, buttons and other scripted objects. Workshops themselves and quest objects are never selectable."
+      },
+      {
+        "key": "shipTerminals",
+        "type": "bool",
+        "label": "Terminals (TERM)",
+        "default": false,
+        "hint": "WARNING: may crash the game. Untested: moving one can also break what its script does. Computer terminals."
+      }
+    ],
+    "Homes and decorating": [
+      {
+        "key": "homeObjects",
+        "type": "bool",
+        "label": "Objects in homes and decorating",
+        "default": true,
+        "hint": "Objects in player homes, and wherever you decorate with this plugin, that aren't the workshop's own items can be picked and moved, of the kinds below."
+      },
+      {
+        "key": "homeStatics",
+        "type": "bool",
+        "label": "Statics (STAT)",
+        "default": true,
+        "hint": "Walls, floors, rocks and other architecture are statics too, so aiming at the floor then selects the floor."
+      },
+      {
+        "key": "homeMovableStatics",
+        "type": "bool",
+        "label": "Movable statics (MSTT)",
+        "default": true,
+        "hint": "Statics the game can move or animate."
+      },
+      {
+        "key": "homePackIns",
+        "type": "bool",
+        "label": "Pack-ins (PKIN)",
+        "default": true,
+        "hint": "A pack-in reference: a prefab group of objects placed as one, such as signs and clutter sets. Moving it moves the whole group."
+      },
+      {
+        "key": "homePackInPieces",
+        "type": "bool",
+        "label": "Pieces of pack-ins",
+        "default": false,
+        "hint": "WARNING: may crash the game. Editing these in ships crashed the game every time; here they are untested. The single objects a pack-in placed (one piece of a clutter set or prefab), rather than the group. Off: they are highlighted but locked (see Highlight locked objects)."
+      },
+      {
+        "key": "homeFurniture",
+        "type": "bool",
+        "label": "Furniture (FURN)",
+        "default": true,
+        "hint": "Chairs, beds, benches, and the workbenches and stations you use."
+      },
+      {
+        "key": "homeContainers",
+        "type": "bool",
+        "label": "Containers (CONT)",
+        "default": true,
+        "hint": "Chests, lockers, safes and other storage."
+      },
+      {
+        "key": "homeLights",
+        "type": "bool",
+        "label": "Lights (LIGH)",
+        "default": true,
+        "hint": "Light sources placed on their own."
+      },
+      {
+        "key": "homeDoors",
+        "type": "bool",
+        "label": "Doors (DOOR)",
+        "default": true,
+        "hint": "Doors that open in place. In workshop mode, E then moves a door instead of opening it (hold E to open it, see Selection). Off: E opens doors in workshop mode, as in the game."
+      },
+      {
+        "key": "homeLoadDoors",
+        "type": "bool",
+        "label": "Load doors (DOOR)",
+        "default": false,
+        "hint": "Doors to another place. Coming through from the other side, you still arrive where the door used to be."
+      },
+      {
+        "key": "homeLooseItems",
+        "type": "bool",
+        "label": "Loose items",
+        "default": true,
+        "hint": "Misc objects, books, weapons, armor, ammo, food and drink (MISC, BOOK, WEAP, ARMO, AMMO, ALCH)."
+      },
+      {
+        "key": "homeGeneric",
+        "type": "bool",
+        "label": "Generic objects (GBFM)",
+        "default": true,
+        "hint": "Objects of the game's generic base form type."
+      },
+      {
+        "key": "homeActivators",
+        "type": "bool",
+        "label": "Activators (ACTI)",
+        "default": false,
+        "hint": "WARNING: may crash the game. Untested: moving one can also break what its script does. Switches, buttons and other scripted objects. Workshops themselves and quest objects are never selectable."
+      },
+      {
+        "key": "homeTerminals",
+        "type": "bool",
+        "label": "Terminals (TERM)",
+        "default": false,
+        "hint": "WARNING: may crash the game. Untested: moving one can also break what its script does. Computer terminals."
       }
     ]
   }

@@ -38,15 +38,9 @@ namespace WSA
 		// 0 = none). Its name is added to the label.
 		std::uint32_t decorateButtonKey{ 0x4A };
 
-		// [Selection] (cont.) Objects inside a ship (that aren't already workshop items), and among them
-		// statics and pack-ins that can be moved (otherwise they are locked). Objects spawned by a ship
-		// part or a pack-in are locked either way: editing them crashed the game.
-		bool selectInShips{ true };
-		bool selectShipStatics{ false };
-		// Objects that moving could crash the game with (ship parts and what they spawn, members of a
-		// pack-in, and statics and pack-ins in ships unless selectShipStatics) are
-		// highlighted but locked: E on them shows this message (a $ key is the game's text). Off: they
-		// can't be picked.
+		// [Selection] (cont.) Objects that moving could crash the game with (ship parts and what they
+		// spawn, and pieces of a pack-in where those aren't allowed) are highlighted but locked: E on
+		// them shows this message (a $ key is the game's text). Off: they can't be picked.
 		bool        showLocked{ true };
 		std::string lockedMessage{ "You can't edit this object." };
 
@@ -64,18 +58,6 @@ namespace WSA
 		// [Selection]
 		// In workshop mode, objects that aren't the workshop's can be picked and moved.
 		bool selectAnyObject{ true };
-		// Also loose items: misc objects, books, weapons, armor, ammo, food and drink.
-		bool selectLooseItems{ true };
-		// Also plain statics. Walls, floors and other architecture are statics too.
-		bool selectStatics{ true };
-		// Also pack-ins (PKIN: prefab groups of objects placed as one).
-		bool selectPackIns{ true };
-		// Also doors that open in place (not to another location). In workshop mode, E then moves them
-		// instead of opening them.
-		bool selectDoors{ true };
-		// Also load doors (to another location). Moving one doesn't move where you arrive through
-		// the door on the other side.
-		bool selectLoadDoors{ false };
 		// In workshop mode, holding E on a door that E moves opens it instead (a hold label on the E
 		// button); the hold takes this many seconds after the button's own short start delay.
 		bool        holdToOpenDoor{ true };
@@ -87,6 +69,62 @@ namespace WSA
 		// Objects you only looked at stop being the workshop's when you look away.
 		bool releaseUnmoved{ true };
 
+		// [Outposts], [Ships], [Homes]: which objects can be picked, by where the workshop in use is.
+		// Ships: a ship's own workshop, or anything inside a ship. Outposts: an outpost's beacon.
+		// Homes: everything else (player homes, and the plugin's decorate workshops).
+		struct PlaceRules
+		{
+			bool objects{ true };         // any of the below
+			bool statics{ true };         // STAT (walls, floors and other architecture too)
+			bool movableStatics{ true };  // MSTT
+			bool packIns{ true };         // PKIN references (a prefab group placed as one)
+			bool packInPieces{ false };   // the objects a pack-in spawned (locked otherwise)
+			bool furniture{ true };       // FURN
+			bool containers{ true };      // CONT
+			bool lights{ true };          // LIGH
+			bool doors{ true };           // DOOR that opens in place
+			bool loadDoors{ false };      // DOOR to another location
+			bool activators{ false };     // ACTI (switches, buttons, scripted objects)
+			bool terminals{ false };      // TERM
+			bool looseItems{ true };      // MISC, BOOK, WEAP, ARMO, AMMO, ALCH
+			bool generic{ true };         // GBFM
+		};
+		enum class Place
+		{
+			Outpost,
+			Ship,
+			Home
+		};
+		PlaceRules outpost{};
+		PlaceRules ship{ .statics = false, .packIns = false };
+		PlaceRules home{};
+
+		PlaceRules&       Rules(Place a_place) { return const_cast<PlaceRules&>(std::as_const(*this).Rules(a_place)); }
+		const PlaceRules& Rules(Place a_place) const
+		{
+			switch (a_place) {
+			case Place::Outpost:
+				return outpost;
+			case Place::Ship:
+				return ship;
+			default:
+				return home;
+			}
+		}
+		static const char* Name(Place a_place)
+		{
+			switch (a_place) {
+			case Place::Outpost:
+				return "outpost";
+			case Place::Ship:
+				return "ship";
+			default:
+				return "home";
+			}
+		}
+		// For the log: "objects on; STAT MSTT PKIN ..." (the types that are on).
+		static std::string Describe(const PlaceRules& a_rules);
+
 		bool debugLog{ false };
 
 		static Settings& Get()
@@ -96,5 +134,24 @@ namespace WSA
 		}
 
 		void Load();
+	};
+
+	// Each kind's INI key in [Outposts], [Ships] and [Homes]. The OSF Settings key is the place's
+	// name and the INI key without its b: shipStatics.
+	inline constexpr std::pair<const char*, bool Settings::PlaceRules::*> kPlaceKeys[]{
+		{ "bObjects", &Settings::PlaceRules::objects },
+		{ "bStatics", &Settings::PlaceRules::statics },
+		{ "bMovableStatics", &Settings::PlaceRules::movableStatics },
+		{ "bPackIns", &Settings::PlaceRules::packIns },
+		{ "bPackInPieces", &Settings::PlaceRules::packInPieces },
+		{ "bFurniture", &Settings::PlaceRules::furniture },
+		{ "bContainers", &Settings::PlaceRules::containers },
+		{ "bLights", &Settings::PlaceRules::lights },
+		{ "bDoors", &Settings::PlaceRules::doors },
+		{ "bLoadDoors", &Settings::PlaceRules::loadDoors },
+		{ "bActivators", &Settings::PlaceRules::activators },
+		{ "bTerminals", &Settings::PlaceRules::terminals },
+		{ "bLooseItems", &Settings::PlaceRules::looseItems },
+		{ "bGeneric", &Settings::PlaceRules::generic },
 	};
 }
