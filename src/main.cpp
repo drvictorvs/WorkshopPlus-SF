@@ -61,9 +61,11 @@ SFSE_PLUGIN_LOAD(const SFSE::LoadInterface* a_sfse)
 	}
 	REX::INFO("Workshop template {:08X}; remove after use {}; autosave on workshop {}; decorate key {:#04X}; scanner Decorate button {} (\"{}\")",
 		settings.workshopTemplate, settings.removeWorkshop, settings.autosaveOnWorkshop, settings.decorateKey, settings.decorateButton, settings.decorateLabel);
-	REX::INFO("Selection: any object {}, loose items {}, statics {}, pack-ins {}, doors {}, load doors {}, hold to open {} ({:.2f} s, \"{}\"), release unmoved {}",
+	REX::INFO("Selection: any object {}, loose items {}, statics {}, pack-ins {}, doors {}, load doors {}, in ships {} (statics {}), "
+			  "show locked {} (\"{}\"), hold to open {} ({:.2f} s, \"{}\"), release unmoved {}",
 		settings.selectAnyObject, settings.selectLooseItems, settings.selectStatics, settings.selectPackIns, settings.selectDoors,
-		settings.selectLoadDoors, settings.holdToOpenDoor, settings.openDoorHoldTime, settings.openDoorLabel, settings.releaseUnmoved);
+		settings.selectLoadDoors, settings.selectInShips, settings.selectShipStatics, settings.showLocked, settings.lockedMessage,
+		settings.holdToOpenDoor, settings.openDoorHoldTime, settings.openDoorLabel, settings.releaseUnmoved);
 
 	// Check every Address Library ID up front, so a missing one leaves the game untouched instead of
 	// ending it; then check the calls before patching them.

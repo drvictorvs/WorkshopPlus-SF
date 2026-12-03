@@ -161,6 +161,44 @@ namespace WSA::Engine
 		return out.empty() ? "none" : out;
 	}
 
+	void Notify(const char* a_text)
+	{
+		// The event Debug.Notification (ID 117311) sends: { text, sound (empty), 1 }.
+		struct NotificationData
+		{
+			RE::BSFixedString text;
+			RE::BSFixedString sound;
+			std::uint16_t     flags{ 1 };
+		};
+		static REL::Relocation<void* (*)()> getSource{ HUDNotificationSource };
+		auto* const source = static_cast<RE::BSTEventSource<NotificationData>*>(getSource());
+		if (source) {
+			source->Notify(NotificationData{ RE::BSFixedString(a_text), RE::BSFixedString(), 1 });
+		}
+	}
+
+	const char* FormTypeName(std::uint8_t a_type)
+	{
+		switch (a_type) {
+		case GameID::FormType::Activator: return "activator";
+		case GameID::FormType::Armor: return "armor";
+		case GameID::FormType::Book: return "book";
+		case GameID::FormType::Container: return "container";
+		case GameID::FormType::Door: return "door";
+		case GameID::FormType::Light: return "light";
+		case GameID::FormType::Misc: return "misc";
+		case GameID::FormType::Static: return "static";
+		case GameID::FormType::PackIn: return "pack-in";
+		case GameID::FormType::MovableStatic: return "movable static";
+		case GameID::FormType::Furniture: return "furniture";
+		case GameID::FormType::Weapon: return "weapon";
+		case GameID::FormType::Ammo: return "ammo";
+		case GameID::FormType::Ingestible: return "ingestible";
+		case GameID::FormType::GenericBaseForm: return "generic base form";
+		default: return "";
+		}
+	}
+
 	bool InShip(RE::TESObjectREFR* a_ref)
 	{
 		static REL::Relocation<RE::TESObjectREFR* (*)(RE::TESObjectREFR*, bool)> getSpaceship{ GameID::GetSpaceship };

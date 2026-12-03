@@ -221,16 +221,18 @@ namespace WSA::OSF
 			ReadBool("selectLoadDoors", s.selectLoadDoors);
 			ReadBool("selectInShips", s.selectInShips);
 			ReadBool("selectShipStatics", s.selectShipStatics);
+			ReadBool("showLocked", s.showLocked);
+			ReadString("lockedMessage", s.lockedMessage);
 			ReadBool("releaseUnmoved", s.releaseUnmoved);
 
 			REX::INFO("Settings from OSF Settings: enabled {}; workshop template {:08X}; remove after use {}; autosave on workshop {}; decorate key {:#04X}; "
 					  "scanner Decorate button {} (key {:#04X}, \"{}\"); history {} (panel {})",
 				s.enabled, s.workshopTemplate, s.removeWorkshop, s.autosaveOnWorkshop, s.decorateKey, s.decorateButton, s.decorateButtonKey,
 				s.decorateLabel, s.history, s.historyWindow);
-			REX::INFO("Selection from OSF Settings: any object {}, loose items {}, statics {}, pack-ins {}, doors {}, load doors {}, in ships {} (statics {}), "
+			REX::INFO("Selection from OSF Settings: any object {}, loose items {}, statics {}, pack-ins {}, doors {}, load doors {}, in ships {} (statics {}), show locked {} (\"{}\"), "
 					  "hold to open {} ({:.2f} s, key {:#04X}, \"{}\"), release unmoved {}",
 				s.selectAnyObject, s.selectLooseItems, s.selectStatics, s.selectPackIns, s.selectDoors, s.selectLoadDoors, s.selectInShips,
-				s.selectShipStatics, s.holdToOpenDoor, s.openDoorHoldTime, s.openDoorHoldKey, s.openDoorLabel, s.releaseUnmoved);
+				s.selectShipStatics, s.showLocked, s.lockedMessage, s.holdToOpenDoor, s.openDoorHoldTime, s.openDoorHoldKey, s.openDoorLabel, s.releaseUnmoved);
 		}
 
 		// Runs on an SFSE task, without a main-thread guarantee: only flag the change here.

@@ -2,6 +2,7 @@
 
 #include "Engine.h"
 #include "GameIDs.h"
+#include "Selection.h"
 #include "Settings.h"
 
 namespace WSA::History
@@ -159,38 +160,53 @@ namespace WSA::History
 		// event names the object.
 		void RunEdit(void* a_command)
 		{
+			auto* const ref = *reinterpret_cast<RE::TESObjectREFR**>(reinterpret_cast<std::uintptr_t>(a_command) + GameID::Offset::EditItemCommandRef);
+			// A locked object (see Selection): the menu's move action is refused before this, but should
+			// an edit event for one arrive another way, the engine never starts it (it crashed there).
+			if (const auto* why = ref ? Selection::LockReason(ref) : nullptr) {
+				Selection::RefuseLockedEdit(ref, why, "edit event");
+				return;
+			}
+			// Logged before the engine starts: a crash log's last line names what was edited.
+			if (Debug()) {
+				REX::INFO("Edit event (EditItemEvent): {}", Selection::Describe(ref));
+			}
 			if (Settings::Get().history) {
-				auto* const ref = *reinterpret_cast<RE::TESObjectREFR**>(reinterpret_cast<std::uintptr_t>(a_command) + GameID::Offset::EditItemCommandRef);
 				Begin(a_command, ref);
 			}
 			g_runEdit(a_command);
 		}
 
 		// E on the workshop's own items: the object is the pick.
-		void BeginOnPick(void* a_command)
+		void BeginOnPick(void* a_command, const char* a_event)
 		{
-			if (!Settings::Get().history) {
-				return;
-			}
 			static REL::Relocation<std::uint32_t*> pickHandle{ GameID::PickHandle };
 			auto                                    item = Engine::FromHandle(*pickHandle);
-			Begin(a_command, item.get());
+			if (Debug()) {
+				REX::INFO("Edit event ({}): {}", a_event, Selection::Describe(item.get()));
+			}
+			if (Settings::Get().history) {
+				Begin(a_command, item.get());
+			}
 		}
 
 		void RunCycle(void* a_command)
 		{
-			BeginOnPick(a_command);
+			BeginOnPick(a_command, "CycleBehaviorEvent");
 			g_runCycle(a_command);
 		}
 
 		void RunRevert(void* a_command)
 		{
-			BeginOnPick(a_command);
+			BeginOnPick(a_command, "RevertBehaviorEvent");
 			g_runRevert(a_command);
 		}
 
 		void RunCommit(void* a_command)
 		{
+			if (Debug()) {
+				REX::INFO("Edit committed (CommitEvent)");
+			}
 			g_runCommit(a_command);
 			std::scoped_lock lock(g_lock);
 			if (g_pending && !g_pending->committed) {
@@ -201,6 +217,9 @@ namespace WSA::History
 
 		void RunCancel(void* a_command)
 		{
+			if (Debug()) {
+				REX::INFO("Edit cancelled (CancelEvent)");
+			}
 			g_runCancel(a_command);
 			std::scoped_lock lock(g_lock);
 			g_pending.reset();

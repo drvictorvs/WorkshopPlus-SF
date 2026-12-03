@@ -110,6 +110,8 @@ namespace WSA
 			{ "History", "fHistoryY", Kind::Float, &historyY },
 			{ "Selection", "bSelectInShips", Kind::Bool, &selectInShips },
 			{ "Selection", "bSelectShipStatics", Kind::Bool, &selectShipStatics },
+			{ "Selection", "bShowLocked", Kind::Bool, &showLocked },
+			{ "Selection", "sLockedMessage", Kind::String, &lockedMessage },
 			{ "Selection", "bSelectAnyObject", Kind::Bool, &selectAnyObject },
 			{ "Selection", "bSelectLooseItems", Kind::Bool, &selectLooseItems },
 			{ "Selection", "bSelectStatics", Kind::Bool, &selectStatics },

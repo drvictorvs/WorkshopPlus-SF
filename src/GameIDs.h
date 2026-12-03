@@ -106,6 +106,11 @@ namespace WSA::GameID
 	// game, custom names (extra 0x96) first.
 	inline constexpr std::size_t kDisplayNameSlot = 0xF2;
 
+	// BSTEventSource<ShowHUDMessageEvent>* (). What Papyrus Debug.Notification (ID 117311) sends its
+	// message through: { BSFixedString text; BSFixedString sound (empty); std::uint16_t 1 }. Same ID as
+	// CommonLibSF's ShowHUDMessageEvent::GetEventSource, which has no event layout (as in DropOverhaul-SF).
+	inline constexpr REL::ID HUDNotificationSource{ 86800 };
+
 	// BSExtraData* (ExtraDataList*, std::uint8_t type). Same as in More Informative Console.
 	inline constexpr REL::ID GetExtraData{ 37878 };
 

@@ -121,25 +121,38 @@ namespace WSA::Selection
 			if (Engine::HasExtra(a_ref, GameID::kExtraAliasInstanceArray)) {
 				return "used by a quest";
 			}
-			// Ship parts: moving a ship's modules crashes the game. Modules carry blueprint snap data
-			// and most module forms the SpaceshipFromShipModule keyword; inside a ship, everything that
-			// isn't already a workshop item stays out unless bSelectInShips is on.
+			// Inside a ship (or a ship's own workshop), everything that isn't already a workshop item
+			// stays out unless bSelectInShips is on.
+			if (!Settings::Get().selectInShips && (Engine::InShip(a_ref) || Scanner::IsShipWorkshop(a_workshop))) {
+				return "inside a ship";
+			}
+			if (Engine::LiveOwningWorkshop(a_ref)) {
+				return "belongs to another workshop";
+			}
+			return nullptr;
+		}
+
+		// Why moving an object could crash the game, or null. Such objects are highlighted but locked
+		// (bShowLocked): E on them shows sLockedMessage, and the workshop never starts editing them.
+		const char* CrashRisk(RE::TESObjectREFR* a_ref, RE::TESObjectREFR* a_workshop)
+		{
+			// Ship parts: moving a ship's modules crashed the game (a parked ship's landing gear).
+			// Modules carry blueprint snap data and most module forms the SpaceshipFromShipModule keyword.
 			if (Engine::HasExtra(a_ref, GameID::kExtraShipBlueprintSnapData) || Engine::HasKeyword(a_ref, GameID::kShipModuleKeyword)) {
 				return "part of a ship";
 			}
 			// In a ship (or a ship's own workshop), a hab's walls, netting and built-in screens are
-			// statics spawned with the hab, and moving them crashed the game. Until they can be told apart
-			// from static clutter, statics and pack-ins there need bSelectShipStatics.
-			const bool inShip = Engine::InShip(a_ref) || Scanner::IsShipWorkshop(a_workshop);
-			if (inShip && !Settings::Get().selectInShips) {
-				return "inside a ship";
+			// statics spawned with the hab, and editing them crashed the game (also a static in a ship, as
+			// the engine's workshop item code handled a pack-in). Until they can be told apart from static
+			// clutter, statics and pack-ins there are locked unless bSelectShipStatics is on.
+			if (Settings::Get().selectShipStatics) {
+				return nullptr;
 			}
-			if (inShip && !Settings::Get().selectShipStatics &&
-				(Engine::FormType(base) == GameID::FormType::Static || Engine::FormType(base) == GameID::FormType::PackIn)) {
-				return "a static in a ship";
-			}
-			if (Engine::LiveOwningWorkshop(a_ref)) {
-				return "belongs to another workshop";
+			auto* const        base = Engine::BaseObject(a_ref);
+			const std::uint8_t type = base ? Engine::FormType(base) : std::uint8_t{ 0 };
+			if ((type == GameID::FormType::Static || type == GameID::FormType::PackIn) &&
+				(Engine::InShip(a_ref) || Scanner::IsShipWorkshop(a_workshop))) {
+				return "a static or pack-in in a ship";
 			}
 			return nullptr;
 		}
@@ -156,6 +169,87 @@ namespace WSA::Selection
 				auto* const base = Engine::BaseObject(a_ref);
 				REX::INFO("Not selectable: {:08X} (base {:08X}, type {:#04X}): {}", Engine::FormID(a_ref),
 					base ? Engine::FormID(base) : 0, base ? Engine::FormType(base) : 0, a_why);
+			}
+		}
+
+		// Objects shown locked in the current workshop session (form ID -> why), and when the last
+		// notification for one was shown. The pick filter runs on job threads, the menu's actions
+		// elsewhere: guarded.
+		std::mutex                                     g_lockedLock;
+		std::unordered_map<std::uint32_t, const char*> g_locked;
+		std::uint32_t                                  g_lockedFor{ 0 };  // the workshop
+		bool                                           g_actionHooked{ false };
+
+		std::optional<std::chrono::steady_clock::time_point> g_lastNotice;
+		std::uint32_t                                        g_lastNoticeFor{ 0 };
+
+		// The reason an object is locked in the workshop in use, or null.
+		const char* LockedReason(const RE::TESObjectREFR* a_ref)
+		{
+			auto* const workshop = a_ref ? Engine::WorkshopInUse() : nullptr;
+			if (!workshop) {
+				return nullptr;
+			}
+			std::scoped_lock lock(g_lockedLock);
+			if (g_lockedFor != Engine::FormID(workshop)) {
+				return nullptr;  // locked in an earlier workshop session
+			}
+			const auto it = g_locked.find(Engine::FormID(a_ref));
+			return it != g_locked.end() ? it->second : nullptr;
+		}
+
+		// A crash risk the pick filter met: highlighted and locked (true), or not pickable (false) when
+		// locked objects aren't shown or the plugin can't stop their move action.
+		bool Lock(RE::TESObjectREFR* a_ref, RE::TESObjectREFR* a_workshop, const char* a_why)
+		{
+			if (!Settings::Get().showLocked || !g_actionHooked) {
+				LogRefusal(a_ref, a_why);
+				return false;
+			}
+			bool added = false;
+			bool newWorkshop = false;
+			{
+				std::scoped_lock lock(g_lockedLock);
+				const auto       workshopID = Engine::FormID(a_workshop);
+				if (g_lockedFor != workshopID || g_locked.size() > 2048) {
+					newWorkshop = g_lockedFor != workshopID;
+					g_locked.clear();
+					g_lockedFor = workshopID;
+				}
+				added = g_locked.emplace(Engine::FormID(a_ref), a_why).second;
+			}
+			if (added && Debug()) {
+				if (newWorkshop) {
+					REX::INFO("Workshop {:08X}: ship workshop {}; game ship test for it: {} ({})", Engine::FormID(a_workshop),
+						Scanner::IsShipWorkshop(a_workshop), Engine::InShip(a_workshop), Engine::ShipTestInfo(a_workshop));
+				}
+				REX::INFO("Locked (highlighted, can't be moved: {}): {}", a_why, Describe(a_ref));
+			}
+			return true;
+		}
+
+		// E (or the edit event) on a locked object: nothing happens but the notification.
+		void RefuseEdit(RE::TESObjectREFR* a_ref, const char* a_why, const char* a_what)
+		{
+			auto* const base = Engine::BaseObject(a_ref);
+			REX::INFO("Refused {} on {:08X} (base {:08X}, type {:#04X}): {}", a_what, Engine::FormID(a_ref), base ? Engine::FormID(base) : 0,
+				base ? Engine::FormType(base) : 0, a_why);
+			if (Debug()) {
+				REX::INFO("  {}", Describe(a_ref));
+			}
+			// Once per press: the action and a following edit event (or a repeat) don't queue more.
+			{
+				std::scoped_lock lock(g_lockedLock);
+				const auto       now = std::chrono::steady_clock::now();
+				if (g_lastNotice && g_lastNoticeFor == Engine::FormID(a_ref) && now - *g_lastNotice < std::chrono::milliseconds(1500)) {
+					return;
+				}
+				g_lastNotice = now;
+				g_lastNoticeFor = Engine::FormID(a_ref);
+			}
+			const auto text = Engine::Translate(Settings::Get().lockedMessage);
+			if (!text.empty()) {
+				Engine::Notify(text.c_str());
 			}
 		}
 
@@ -254,8 +348,14 @@ namespace WSA::Selection
 				state.parent ? Engine::FormID(state.parent) : 0, hasTemplate, hasBehavior);
 		}
 
+		bool IsMove(std::uint32_t a_action)
+		{
+			return a_action == GameID::kActionMove || a_action == GameID::kActionMoveItem || a_action == GameID::kActionMoveItemAlt;
+		}
+
 		// Debug log of each action the workshop menu sends (E and the other buttons), with the object
-		// you aim at.
+		// you aim at; for a move, everything known about the object (Describe), logged before the game
+		// acts on it, so a crash log's last line names what was moved.
 		void LogAction(void* a_event)
 		{
 			if (!Debug() || !a_event) {
@@ -267,6 +367,10 @@ namespace WSA::Selection
 			const auto ref = Engine::FromHandle(*pickHandle);
 			if (!ref) {
 				REX::INFO("Action {:#x}: nothing aimed at", action);
+				return;
+			}
+			if (IsMove(action)) {
+				REX::INFO("Move attempt (action {:#x}): {}", action, Describe(ref.get()));
 				return;
 			}
 			auto* const base = Engine::BaseObject(ref.get());
@@ -293,6 +397,16 @@ namespace WSA::Selection
 						}
 						return 0;
 					}
+				}
+			}
+			// A move of a locked object: dropped before the menu starts editing it (ID 121800 would post
+			// EditItemEvent), with the notification instead.
+			if (a_event && IsMove(*reinterpret_cast<const std::uint32_t*>(reinterpret_cast<std::uintptr_t>(a_event) + GameID::Offset::MenuAction))) {
+				static REL::Relocation<std::uint32_t*> pickHandle{ GameID::PickHandle };
+				const auto                             ref = Engine::FromHandle(*pickHandle);
+				if (const auto* why = LockedReason(ref.get())) {
+					RefuseEdit(ref.get(), why, "move");
+					return 0;
 				}
 			}
 			return g_actionHandler(a_event);
@@ -328,6 +442,14 @@ namespace WSA::Selection
 				return flags;
 			}
 			const auto ref = Engine::FromHandle(*a_handleB);
+			// A locked object offers E (move), which the plugin refuses with the notification; a door
+			// keeps opening.
+			if (LockedReason(ref.get())) {
+				if ((flags & (GameID::kActionMove | GameID::kActionMoveItem | GameID::kActionMoveItemAlt | GameID::kActionOpen)) == 0) {
+					flags |= GameID::kActionMove;
+				}
+				return flags;
+			}
 			if (!MovableDoor(ref.get())) {
 				return flags;
 			}
@@ -349,28 +471,19 @@ namespace WSA::Selection
 			// Refused, or accepted without being the workshop's item (doors to open, crafting stations,
 			// things built in a workshop since removed): only the workshop's items can be moved.
 			static REL::Relocation<RefTest> isItem{ GameID::IsWorkshopItem };
-			// Already linked to this workshop (the item test can still say no): nothing to do.
-			const bool linkedHere = Engine::OwningWorkshop(a_ref) == workshop;
-			if ((!accepted || !isItem(a_ref)) && !linkedHere && Settings::Get().enabled && Settings::Get().selectAnyObject) {
-				if (const auto* why = Refusal(a_ref, workshop)) {
+			const auto&                     s = Settings::Get();
+			if (!(accepted && isItem(a_ref)) && s.enabled && s.selectAnyObject) {
+				// Already linked to this workshop (the item test can still say no): not linked again.
+				const bool        linkedHere = Engine::OwningWorkshop(a_ref) == workshop;
+				const char* const why = linkedHere ? nullptr : Refusal(a_ref, workshop);
+				const char* const risk = CrashRisk(a_ref, workshop);
+				if (risk && (accepted || !why)) {
+					// Whether the game accepted it or the plugin would link it: highlighted, never linked,
+					// and E on it refused (or not pickable at all).
+					accepted = Lock(a_ref, workshop, risk);
+				} else if (why) {
 					LogRefusal(a_ref, why);
-					// What tells a hab's structure from clutter isn't known yet: log what the game's ship
-					// test saw (once per workshop) and the extra data of each static held back (once each).
-					static std::uint32_t                     loggedFor = 0;
-					static std::unordered_set<std::uint32_t> loggedRefs;
-					if (Settings::Get().debugLog && std::string_view(why) == "a static in a ship") {
-						if (loggedFor != Engine::FormID(workshop)) {
-							loggedFor = Engine::FormID(workshop);
-							REX::INFO("Ship workshop {:08X}: game ship test for the workshop: {} ({}); for {:08X}: {} ({})", loggedFor,
-								Engine::InShip(workshop), Engine::ShipTestInfo(workshop), Engine::FormID(a_ref), Engine::InShip(a_ref),
-								Engine::ShipTestInfo(a_ref));
-						}
-						if (loggedRefs.insert(Engine::FormID(a_ref)).second) {
-							REX::INFO("Ship static {:08X} (base {:08X}): extra data {}", Engine::FormID(a_ref),
-								Engine::FormID(Engine::BaseObject(a_ref)), Engine::ExtraTypes(a_ref));
-						}
-					}
-				} else {
+				} else if (!linkedHere) {
 					auto* const previous = Engine::OwningWorkshop(a_ref);
 					Engine::SetOwningWorkshop(a_ref, workshop);
 					Engine::RebuildItemTable(workshop);
@@ -379,10 +492,10 @@ namespace WSA::Selection
 					REX::INFO("Made {:08X} (base {:08X}, type {:#04X}) an item of workshop {:08X}: {}", Engine::FormID(a_ref),
 						Engine::FormID(base), Engine::FormType(base), Engine::FormID(workshop),
 						accepted ? "selectable" : "still not selectable");
-					if (Settings::Get().debugLog && (Engine::InShip(a_ref) || Scanner::IsShipWorkshop(workshop))) {
+					if (Debug() && (Engine::InShip(a_ref) || Scanner::IsShipWorkshop(workshop))) {
 						REX::INFO("  in a ship; extra data {}", Engine::ExtraTypes(a_ref));
 					}
-					if (Settings::Get().releaseUnmoved) {
+					if (s.releaseUnmoved) {
 						g_adopted.push_back({ Engine::FormID(a_ref), Engine::FormID(workshop), previous ? Engine::FormID(previous) : 0,
 							Engine::Position(a_ref), Engine::Angle(a_ref) });
 					}
@@ -432,6 +545,7 @@ namespace WSA::Selection
 				IsJumpTo(GameID::kActionSinkJump, GameID::MenuActionHandler)) {
 				REL::GetTrampoline().write_call<5>(Address(GameID::kActionCall), &ActionReceived);
 				REL::GetTrampoline().write_jmp<5>(Address(GameID::kActionSinkJump), &ActionReceived);
+				g_actionHooked = true;
 				REX::INFO("Action hooks installed");
 			}
 		}
@@ -468,4 +582,35 @@ namespace WSA::Selection
 	}
 
 	void DropNextMove() { g_dropMove = std::chrono::steady_clock::now(); }
+
+	const char* LockReason(const RE::TESObjectREFR* a_ref) { return LockedReason(a_ref); }
+
+	void RefuseLockedEdit(RE::TESObjectREFR* a_ref, const char* a_why, const char* a_what) { RefuseEdit(a_ref, a_why, a_what); }
+
+	std::string Describe(RE::TESObjectREFR* a_ref)
+	{
+		if (!a_ref) {
+			return "nothing";
+		}
+		static REL::Relocation<RefTest> isItem{ GameID::IsWorkshopItem };
+		auto* const                     base = Engine::BaseObject(a_ref);
+		const std::uint8_t              type = base ? Engine::FormType(base) : std::uint8_t{ 0 };
+		const auto                      position = Engine::Position(a_ref);
+		auto* const                     workshop = Engine::WorkshopInUse();
+		auto* const                     owner = Engine::OwningWorkshop(a_ref);
+		auto* const                     standsOn = Engine::LinkedRef(a_ref, GameID::kStackedItemParentKeyword);
+		const auto                      stacked = Engine::LinkedChildren(a_ref, GameID::kStackedItemParentKeyword).size();
+		const char* const               risk = workshop ? CrashRisk(a_ref, workshop) : nullptr;
+		const char* const               locked = LockedReason(a_ref);
+		return std::format(
+			"{:08X} \"{}\" (base {:08X}, type {:#04x} {}); at ({:.0f}, {:.0f}, {:.0f}); {}; in a ship {}; workshop in use {:08X} (a ship's {}); "
+			"blueprint snap data {}, ship module keyword {}, quest alias {}; workshop item of {:08X} (the workshop's item {}); stands on {:08X}; "
+			"{} stacked on it; extra data {}; crash risk: {}; locked: {}",
+			Engine::FormID(a_ref), Engine::DisplayName(a_ref), base ? Engine::FormID(base) : 0, type, Engine::FormTypeName(type), position.x,
+			position.y, position.z, Engine::ShipTestInfo(a_ref), Engine::InShip(a_ref), workshop ? Engine::FormID(workshop) : 0,
+			workshop && Scanner::IsShipWorkshop(workshop), Engine::HasExtra(a_ref, GameID::kExtraShipBlueprintSnapData),
+			Engine::HasKeyword(a_ref, GameID::kShipModuleKeyword), Engine::HasExtra(a_ref, GameID::kExtraAliasInstanceArray),
+			owner ? Engine::FormID(owner) : 0, isItem(a_ref), standsOn ? Engine::FormID(standsOn) : 0, stacked, Engine::ExtraTypes(a_ref),
+			risk ? risk : "none", locked ? "yes" : "no");
+	}
 }

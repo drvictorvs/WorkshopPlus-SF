@@ -86,6 +86,12 @@ namespace WSA::Engine
 	// game doesn't have, comes back as it is.
 	std::string Translate(std::string_view a_text);
 
+	// Shows a HUD notification, as Papyrus Debug.Notification does.
+	void Notify(const char* a_text);
+
+	// A short name for a form type, for the log ("static", "pack-in"), or "" for others.
+	const char* FormTypeName(std::uint8_t a_type);
+
 	// A short name for a Windows virtual-key code ("J", "F5", "Shift"), for labels.
 	std::string KeyName(std::uint32_t a_key);
 
