@@ -71,6 +71,13 @@ namespace WSA::Engine
 	// Whether the reference is inside a spaceship.
 	bool InShip(RE::TESObjectREFR* a_ref);
 
+	// What the game's ship test (119881) reads, for the log: the parent cell, its interior flag
+	// (+0x48 bit 0) and the type byte of its data at +0x58 (+0x68: 1 or 5 = ship).
+	std::string ShipTestInfo(const RE::TESObjectREFR* a_ref);
+
+	// The types of the extra data a reference carries, for the log ("0x0B 0x4D ...").
+	std::string ExtraTypes(const RE::TESObjectREFR* a_ref);
+
 	// Whether the key (a Windows virtual-key code, below 0x100) is held now. False for 0.
 	bool KeyHeld(std::uint32_t a_key);
 

@@ -15,6 +15,10 @@ namespace WSA::Scanner
 	// (bRemoveWorkshop). What was built there stays.
 	void Update();
 
+	// Whether a workshop is a ship's own decoration workshop: in a ship, or a ship decoration marker the
+	// plugin didn't place in this session.
+	bool IsShipWorkshop(RE::TESObjectREFR* a_workshop);
+
 	// The next outpost request from the scanner is for decorating, as with the decorate key held (the
 	// scanner's Decorate button), if it comes within two seconds. CancelRequest drops it.
 	void RequestDecorate();

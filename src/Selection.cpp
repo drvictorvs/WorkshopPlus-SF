@@ -1,5 +1,7 @@
 #include "Selection.h"
 
+#include "Scanner.h"
+
 #include "Engine.h"
 #include "GameIDs.h"
 #include "Settings.h"
@@ -125,8 +127,16 @@ namespace WSA::Selection
 			if (Engine::HasExtra(a_ref, GameID::kExtraShipBlueprintSnapData) || Engine::HasKeyword(a_ref, GameID::kShipModuleKeyword)) {
 				return "part of a ship";
 			}
-			if (!Settings::Get().selectInShips && Engine::InShip(a_ref)) {
+			// In a ship (or a ship's own workshop), a hab's walls, netting and built-in screens are
+			// statics spawned with the hab, and moving them crashed the game. Until they can be told apart
+			// from static clutter, statics and pack-ins there need bSelectShipStatics.
+			const bool inShip = Engine::InShip(a_ref) || Scanner::IsShipWorkshop(a_workshop);
+			if (inShip && !Settings::Get().selectInShips) {
 				return "inside a ship";
+			}
+			if (inShip && !Settings::Get().selectShipStatics &&
+				(Engine::FormType(base) == GameID::FormType::Static || Engine::FormType(base) == GameID::FormType::PackIn)) {
+				return "a static in a ship";
 			}
 			if (Engine::LiveOwningWorkshop(a_ref)) {
 				return "belongs to another workshop";
@@ -344,6 +354,22 @@ namespace WSA::Selection
 			if ((!accepted || !isItem(a_ref)) && !linkedHere && Settings::Get().selectAnyObject) {
 				if (const auto* why = Refusal(a_ref, workshop)) {
 					LogRefusal(a_ref, why);
+					// What tells a hab's structure from clutter isn't known yet: log what the game's ship
+					// test saw (once per workshop) and the extra data of each static held back (once each).
+					static std::uint32_t                     loggedFor = 0;
+					static std::unordered_set<std::uint32_t> loggedRefs;
+					if (Settings::Get().debugLog && std::string_view(why) == "a static in a ship") {
+						if (loggedFor != Engine::FormID(workshop)) {
+							loggedFor = Engine::FormID(workshop);
+							REX::INFO("Ship workshop {:08X}: game ship test for the workshop: {} ({}); for {:08X}: {} ({})", loggedFor,
+								Engine::InShip(workshop), Engine::ShipTestInfo(workshop), Engine::FormID(a_ref), Engine::InShip(a_ref),
+								Engine::ShipTestInfo(a_ref));
+						}
+						if (loggedRefs.insert(Engine::FormID(a_ref)).second) {
+							REX::INFO("Ship static {:08X} (base {:08X}): extra data {}", Engine::FormID(a_ref),
+								Engine::FormID(Engine::BaseObject(a_ref)), Engine::ExtraTypes(a_ref));
+						}
+					}
 				} else {
 					auto* const previous = Engine::OwningWorkshop(a_ref);
 					Engine::SetOwningWorkshop(a_ref, workshop);
@@ -353,6 +379,9 @@ namespace WSA::Selection
 					REX::INFO("Made {:08X} (base {:08X}, type {:#04X}) an item of workshop {:08X}: {}", Engine::FormID(a_ref),
 						Engine::FormID(base), Engine::FormType(base), Engine::FormID(workshop),
 						accepted ? "selectable" : "still not selectable");
+					if (Settings::Get().debugLog && (Engine::InShip(a_ref) || Scanner::IsShipWorkshop(workshop))) {
+						REX::INFO("  in a ship; extra data {}", Engine::ExtraTypes(a_ref));
+					}
 					if (Settings::Get().releaseUnmoved) {
 						g_adopted.push_back({ Engine::FormID(a_ref), Engine::FormID(workshop), previous ? Engine::FormID(previous) : 0,
 							Engine::Position(a_ref), Engine::Angle(a_ref) });

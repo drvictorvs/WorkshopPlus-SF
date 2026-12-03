@@ -36,8 +36,11 @@ namespace WSA
 		// 0 = none). Its name is added to the label.
 		std::uint32_t decorateButtonKey{ 0x4A };
 
-		// [Selection] (cont.) Objects inside a ship (that aren't already workshop items).
-		bool selectInShips{ false };
+		// [Selection] (cont.) Objects inside a ship (that aren't already workshop items), and among them
+		// statics and pack-ins (a hab's walls, netting and built-in screens are statics, and moving
+		// them crashed the game).
+		bool selectInShips{ true };
+		bool selectShipStatics{ false };
 
 		// [History]
 		// Undo and redo of moves in workshop mode (Ctrl+Z, Ctrl+Y), and the history panel: how many

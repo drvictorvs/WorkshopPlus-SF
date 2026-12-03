@@ -29,6 +29,9 @@ namespace WSA::Scanner
 			return at && std::chrono::steady_clock::now() - *at < std::chrono::seconds(2);
 		}
 
+		// The workshops the plugin placed in this game session (form IDs).
+		std::unordered_set<std::uint32_t> g_placed;
+
 		bool IsPluginWorkshop(RE::TESObjectREFR* a_ref);
 
 		// Autosave when workshop mode starts (iAutosaveOnWorkshop): the workshop of the last frame, and
@@ -82,11 +85,21 @@ namespace WSA::Scanner
 		// One of the workshops the plugin placed: a created reference of the template, outside a ship
 		// (ships' own decoration workshops use the same activator). Not recognised when the template is
 		// the outpost beacon, whose created references are real outposts.
-		bool IsPluginWorkshop(RE::TESObjectREFR* a_ref)
+		// A created reference of the template (the ship decoration marker): the plugin's markers, but
+		// also every ship's own decoration workshop.
+		bool IsTemplateMarker(RE::TESObjectREFR* a_ref)
 		{
 			auto* const base = Template();
 			return a_ref && base && Engine::FormID(base) != GameID::kOutpostBeaconActivator && Engine::FormID(a_ref) >= 0xFF000000 &&
-			       Engine::BaseObject(a_ref) == base && !Engine::InShip(a_ref);
+			       Engine::BaseObject(a_ref) == base;
+		}
+
+		// A workshop the plugin placed in this game session. Only these are ever removed: a ship's own
+		// decoration workshop has the same base, and the game's ship test (119881) doesn't always see a
+		// ship's interior.
+		bool IsPluginWorkshop(RE::TESObjectREFR* a_ref)
+		{
+			return a_ref && g_placed.contains(Engine::FormID(a_ref));
 		}
 
 		// Whether the game would let the player place an outpost here, leaving workshops aside.
@@ -96,12 +109,12 @@ namespace WSA::Scanner
 			return outpostStatus(a_flag) == 0;
 		}
 
-		// The game's lookup, except that a workshop the plugin removed counts as none: an outpost where
+		// The game's lookup, except that a removed marker (deleted or disabled) counts as none: an outpost where
 		// one may go, else the outpost test's refusal. (The game keeps the removed workshop in its list.)
 		bool LiveLookup(RE::TESObjectREFR** a_workshop, bool a_flag, std::uint8_t* a_status, std::uint32_t a_handle)
 		{
 			const bool result = g_lookup(a_workshop, a_flag, a_status, a_handle);
-			if (!result || !a_workshop || !*a_workshop || !IsPluginWorkshop(*a_workshop) ||
+			if (!result || !a_workshop || !*a_workshop || !IsTemplateMarker(*a_workshop) ||
 				!(Engine::IsDeleted(*a_workshop) || Engine::IsDisabled(*a_workshop))) {
 				return result;
 			}
@@ -152,6 +165,7 @@ namespace WSA::Scanner
 			REX::INFO("Placed a workshop {:08X} (from {:08X}) at the player ({:.1f}, {:.1f}, {:.1f}), {}",
 				Engine::FormID(ref.get()), Engine::FormID(base), p.x, p.y, p.z,
 				Engine::IsInterior(Engine::ParentCell(ref.get())) ? "interior" : "exterior");
+			g_placed.insert(Engine::FormID(ref.get()));
 			g_workshop = std::move(ref);
 			return g_workshop.get();
 		}
@@ -207,7 +221,8 @@ namespace WSA::Scanner
 			const bool found = result && a_workshop && *a_workshop;
 			if (found) {
 				// A workshop the plugin placed doesn't take the place of a new outpost.
-				if (!decorate && Settings::Get().enabled && IsPluginWorkshop(*a_workshop) && OutpostMayGoHere(a_flag)) {
+				// (Any marker of the template counts here: if it is a ship's, no outpost may go there anyway.)
+				if (!decorate && Settings::Get().enabled && IsTemplateMarker(*a_workshop) && OutpostMayGoHere(a_flag)) {
 					REX::INFO("Scanner: an outpost may go here; outpost placement instead of the plugin's workshop {:08X}",
 						Engine::FormID(*a_workshop));
 					*a_workshop = nullptr;
@@ -320,6 +335,11 @@ namespace WSA::Scanner
 				REX::INFO("Workshop mode on the plugin's workshop {:08X}", currentID);
 			}
 		}
+	}
+
+	bool IsShipWorkshop(RE::TESObjectREFR* a_workshop)
+	{
+		return a_workshop && (Engine::InShip(a_workshop) || (IsTemplateMarker(a_workshop) && !IsPluginWorkshop(a_workshop)));
 	}
 
 	void RequestDecorate() { g_decorateRequested = std::chrono::steady_clock::now(); }

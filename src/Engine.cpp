@@ -136,6 +136,31 @@ namespace WSA::Engine
 		return teleport && At<void*>(teleport, TeleportData) != nullptr;
 	}
 
+	std::string ShipTestInfo(const RE::TESObjectREFR* a_ref)
+	{
+		auto* const cell = a_ref ? ParentCell(a_ref) : nullptr;
+		if (!cell) {
+			return "no parent cell";
+		}
+		const auto  flags = At<std::uint8_t>(cell, 0x48);
+		const auto* data = At<const std::byte*>(cell, 0x58);
+		return std::format("cell {:08X}, interior {}, data {}, type {}", FormID(reinterpret_cast<const RE::TESForm*>(cell)), flags & 1,
+			data ? "yes" : "no", data ? std::to_string(static_cast<int>(*reinterpret_cast<const std::uint8_t*>(data + 0x68))) : "-");
+	}
+
+	std::string ExtraTypes(const RE::TESObjectREFR* a_ref)
+	{
+		// ref+0xC8: the extra data; its first entry at +8; entries: next at +8, type at +0x12.
+		auto* const list = a_ref ? At<const std::byte*>(a_ref, RefExtraData) : nullptr;
+		std::string out;
+		const auto* entry = list ? *reinterpret_cast<const std::byte* const*>(list + 8) : nullptr;
+		for (int i = 0; entry && i < 128; ++i) {
+			out += std::format("{}{:#04x}", out.empty() ? "" : " ", *reinterpret_cast<const std::uint8_t*>(entry + 0x12));
+			entry = *reinterpret_cast<const std::byte* const*>(entry + 8);
+		}
+		return out.empty() ? "none" : out;
+	}
+
 	bool InShip(RE::TESObjectREFR* a_ref)
 	{
 		static REL::Relocation<RE::TESObjectREFR* (*)(RE::TESObjectREFR*, bool)> getSpaceship{ GameID::GetSpaceship };
