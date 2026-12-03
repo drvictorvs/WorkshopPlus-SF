@@ -214,7 +214,6 @@ namespace WSA::OSF
 			ReadFloat("openDoorHoldTime", s.openDoorHoldTime);
 			ReadString("openDoorLabel", s.openDoorLabel);
 			ReadKey("openDoorHoldKey", s.openDoorHoldKey);
-			ReadBool("showLocked", s.showLocked);
 			ReadString("lockedMessage", s.lockedMessage);
 			ReadBool("releaseUnmoved", s.releaseUnmoved);
 
@@ -231,8 +230,8 @@ namespace WSA::OSF
 					  "scanner Decorate button {} (key {:#04X}, \"{}\"); history {} (panel {})",
 				s.enabled, s.workshopTemplate, s.removeWorkshop, s.autosaveOnWorkshop, s.decorateKey, s.decorateButton, s.decorateButtonKey,
 				s.decorateLabel, s.history, s.historyWindow);
-			REX::INFO("Selection from OSF Settings: any object {}, show locked {} (\"{}\"), hold to open {} ({:.2f} s, key {:#04X}, \"{}\"), release unmoved {}",
-				s.selectAnyObject, s.showLocked, s.lockedMessage, s.holdToOpenDoor, s.openDoorHoldTime, s.openDoorHoldKey, s.openDoorLabel, s.releaseUnmoved);
+			REX::INFO("Selection from OSF Settings: any object {}, refusal message \"{}\", hold to open {} ({:.2f} s, key {:#04X}, \"{}\"), release unmoved {}",
+				s.selectAnyObject, s.lockedMessage, s.holdToOpenDoor, s.openDoorHoldTime, s.openDoorHoldKey, s.openDoorLabel, s.releaseUnmoved);
 			REX::INFO("  outposts {}; ships {}; homes {}", Settings::Describe(s.outpost), Settings::Describe(s.ship), Settings::Describe(s.home));
 		}
 

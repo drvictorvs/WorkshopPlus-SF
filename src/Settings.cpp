@@ -137,7 +137,6 @@ namespace WSA
 			{ "History", "iHistoryFontSize", Kind::Number, &historyFontSize },
 			{ "History", "fHistoryX", Kind::Float, &historyX },
 			{ "History", "fHistoryY", Kind::Float, &historyY },
-			{ "Selection", "bShowLocked", Kind::Bool, &showLocked },
 			{ "Selection", "sLockedMessage", Kind::String, &lockedMessage },
 			{ "Selection", "bSelectAnyObject", Kind::Bool, &selectAnyObject },
 			{ "Selection", "bHoldToOpenDoor", Kind::Bool, &holdToOpenDoor },

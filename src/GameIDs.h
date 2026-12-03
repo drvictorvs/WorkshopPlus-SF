@@ -176,9 +176,10 @@ namespace WSA::GameID
 	}
 	inline constexpr std::uint32_t kSaveTaskAutosave = 0x1;
 
-	// The workshop engine runs each event as a BSService command (TCmd<lambda, Event>); slot 1 runs
-	// it: service = cmd+0x10, and if allowed, the service's state (+0x490) handles the event (edit:
-	// state slot 0xC8; commit 0xB8; cancel 0xB0).
+	// The workshop engine runs each event as a BSService command (TCmd<lambda, Event>), queued with
+	// its run function at cmd+8 (the same function as vtable slot 1, but the queue calls cmd+8, so
+	// patching the slot changes nothing): service = cmd+0x10, and if allowed, the service's state
+	// (+0x490) handles the event (edit: state slot 0xC8; commit 0xB8; cancel 0xB0). Not hooked.
 	inline constexpr REL::ID EditItemCommandVtable{ 466522 };
 	inline constexpr REL::ID CommitCommandVtable{ 466568 };
 	inline constexpr REL::ID CancelCommandVtable{ 466554 };
@@ -187,6 +188,9 @@ namespace WSA::GameID
 	// cmd+0x20 (the event at +0x18: its vtable, then the reference).
 	inline constexpr REL::ID CycleCommandVtable{ 466560 };
 	inline constexpr REL::ID RevertCommandVtable{ 466558 };
+	// The workshop engine service (BSService) the menu posts its event commands to (cmd+0x10); its
+	// state at +0x490.
+	inline constexpr REL::ID WorkshopService{ 928905 };
 	// WorkshopEngine::StateIdle's vtable: the engine waits for the next action (nothing being moved).
 	inline constexpr REL::ID StateIdleVtable{ 466669 };
 	namespace Offset
@@ -210,6 +214,9 @@ namespace WSA::GameID
 	inline constexpr CallSite kActionCall{ REL::ID(96258), 0xC9, "workshop menu action call" };
 	inline constexpr CallSite kActionSinkJump{ REL::ID(96291), 0x4, "workshop menu action event" };
 	inline constexpr std::uint32_t kActionOpen = 0x1000;
+	// "Delete" (R): deletes the menu's selected object, a handle the menu keeps at
+	// [*event] + Offset::MenuSelectedHandle (not necessarily the object you aim at, PickHandle).
+	inline constexpr std::uint32_t kActionDelete = 0x10;
 
 	// The main loop's menu update (ID 99438) calls the function that advances the open menus' movies
 	// (ID 130455: void (UI*, void*, void*)) twice; after it, the plugin adjusts the workshop menu.
@@ -291,6 +298,7 @@ namespace WSA::GameID
 
 		// The workshop menu's action event
 		inline constexpr std::size_t MenuAction = 0x8;  // std::uint32_t
+		inline constexpr std::size_t MenuSelectedHandle = 0x630;  // in the object the event points to first
 
 		// ExtraTeleport
 		inline constexpr std::size_t TeleportData = 0x18;  // door teleport data*, null when unlinked

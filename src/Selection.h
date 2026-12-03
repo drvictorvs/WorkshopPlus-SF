@@ -21,14 +21,6 @@ namespace WSA::Selection
 	// a hold that opened a door.
 	void DropNextMove();
 
-	// Objects that moving could crash the game with (ship parts; statics and pack-ins in ships) are
-	// highlighted but locked: never linked to the workshop, and E on them shows sLockedMessage. Why an
-	// object is locked in the workshop in use, or null.
-	const char* LockReason(const RE::TESObjectREFR* a_ref);
-
-	// Logs a refused edit (a_what: "move", "edit event") and shows the notification, once per press.
-	void RefuseLockedEdit(RE::TESObjectREFR* a_ref, const char* a_why, const char* a_what);
-
 	// Everything the log can say about an object, for the detailed log of each move: IDs, type, name,
 	// position, the ship tests, the workshop links, what it stands on and what stands on it, its extra
 	// data, and whether it is locked.

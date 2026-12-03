@@ -11,14 +11,7 @@ namespace WSA::History
 	{
 		using Clock = std::chrono::steady_clock;
 		using Value = RE::Scaleform::GFx::Value;
-		using RunCommand = void (*)(void* a_command);
 
-		// The run functions the command vtables hold (checked at install).
-		constexpr REL::ID kRunEdit{ 121457 };
-		constexpr REL::ID kRunCommit{ 121448 };
-		constexpr REL::ID kRunCancel{ 121447 };
-		constexpr REL::ID kRunCycle{ 121444 };
-		constexpr REL::ID kRunRevert{ 121445 };
 		// MenuControls::PerformInputProcessing, slot 1 of its vtable.
 		const REL::ID& kMenuControlsInput = RE::ID::MenuControls::PerformInputProcessing;
 
@@ -52,8 +45,7 @@ namespace WSA::History
 		struct Pending
 		{
 			std::vector<Object> objects;
-			bool                committed{ false };
-			Clock::time_point   committedAt;
+			Clock::time_point   startedAt;
 			bool                busySeen{ false };  // the engine left its idle state for this edit
 		};
 
@@ -61,14 +53,8 @@ namespace WSA::History
 		std::vector<Entry>       g_entries;
 		std::size_t              g_done{ 0 };  // entries [0, g_done) are done; the rest can be redone
 		std::optional<Pending>   g_pending;
-		void*                    g_service{ nullptr };
+		void*                    g_service{ nullptr };  // the workshop engine (BSService), whose state says idle
 		std::uint32_t            g_workshop{ 0 };  // the workshop the history is for
-
-		RunCommand g_runEdit{ nullptr };
-		RunCommand g_runCommit{ nullptr };
-		RunCommand g_runCancel{ nullptr };
-		RunCommand g_runCycle{ nullptr };
-		RunCommand g_runRevert{ nullptr };
 
 		RE::TESObjectREFR* Ref(std::uint32_t a_formID)
 		{
@@ -146,92 +132,21 @@ namespace WSA::History
 			return state && *reinterpret_cast<const std::uintptr_t*>(state) == idle.address();
 		}
 
-		// --- The engine's event commands ---------------------------------------------------------
+		// --- Edits ---------------------------------------------------------------------------------
 
 		void Record(const char* a_when);
 
-		// An edit starts on a_ref: note where it and what stands on it are.
-		void Begin(void* a_command, RE::TESObjectREFR* a_ref)
+		// An edit starts on a_ref: note where it and what stands on it are. Callers hold g_lock.
+		void Begin(RE::TESObjectREFR* a_ref)
 		{
-			std::scoped_lock lock(g_lock);
-			g_service = *reinterpret_cast<void**>(reinterpret_cast<std::uintptr_t>(a_command) + GameID::Offset::CommandService);
 			// A new edit means the last one is over, however it ended: keep it if it moved anything.
 			Record("before the next edit");
 			if (a_ref && !Engine::IsDeleted(a_ref)) {
-				g_pending = Pending{ Snapshot(a_ref) };
+				g_pending = Pending{ Snapshot(a_ref), Clock::now() };
 				if (Debug()) {
 					REX::INFO("History: edit started on {:08X} ({} object(s) with what stands on it)", Engine::FormID(a_ref), g_pending->objects.size());
 				}
 			}
-		}
-
-		// E on anything that isn't the workshop's item (all the objects the plugin links): the
-		// event names the object.
-		void RunEdit(void* a_command)
-		{
-			auto* const ref = *reinterpret_cast<RE::TESObjectREFR**>(reinterpret_cast<std::uintptr_t>(a_command) + GameID::Offset::EditItemCommandRef);
-			// A locked object (see Selection): the menu's move action is refused before this, but should
-			// an edit event for one arrive another way, the engine never starts it (it crashed there).
-			if (const auto* why = ref ? Selection::LockReason(ref) : nullptr) {
-				Selection::RefuseLockedEdit(ref, why, "edit event");
-				return;
-			}
-			// Logged before the engine starts: a crash log's last line names what was edited.
-			if (Debug()) {
-				REX::INFO("Edit event (EditItemEvent): {}", Selection::Describe(ref));
-			}
-			if (Settings::Get().history) {
-				Begin(a_command, ref);
-			}
-			g_runEdit(a_command);
-		}
-
-		// E on the workshop's own items: the object is the pick.
-		void BeginOnPick(void* a_command, const char* a_event)
-		{
-			static REL::Relocation<std::uint32_t*> pickHandle{ GameID::PickHandle };
-			auto                                    item = Engine::FromHandle(*pickHandle);
-			if (Debug()) {
-				REX::INFO("Edit event ({}): {}", a_event, Selection::Describe(item.get()));
-			}
-			if (Settings::Get().history) {
-				Begin(a_command, item.get());
-			}
-		}
-
-		void RunCycle(void* a_command)
-		{
-			BeginOnPick(a_command, "CycleBehaviorEvent");
-			g_runCycle(a_command);
-		}
-
-		void RunRevert(void* a_command)
-		{
-			BeginOnPick(a_command, "RevertBehaviorEvent");
-			g_runRevert(a_command);
-		}
-
-		void RunCommit(void* a_command)
-		{
-			if (Debug()) {
-				REX::INFO("Edit committed (CommitEvent)");
-			}
-			g_runCommit(a_command);
-			std::scoped_lock lock(g_lock);
-			if (g_pending && !g_pending->committed) {
-				g_pending->committed = true;
-				g_pending->committedAt = Clock::now();
-			}
-		}
-
-		void RunCancel(void* a_command)
-		{
-			if (Debug()) {
-				REX::INFO("Edit cancelled (CancelEvent)");
-			}
-			g_runCancel(a_command);
-			std::scoped_lock lock(g_lock);
-			g_pending.reset();
 		}
 
 		// --- Recording, undo, redo -----------------------------------------------------------------
@@ -273,30 +188,23 @@ namespace WSA::History
 			REX::INFO("History: {} ({})", g_entries.back().label, a_when);
 		}
 
-		// Once per frame: an edit is over after its commit, once the engine is idle again (or 2 s on),
-		// or, if no commit came, when the engine is back to idle after leaving it for the edit.
+		// Once per frame: an edit is over when the engine is back to idle after leaving it for the edit
+		// (placed or cancelled). If the engine never left idle within 2 s, the move didn't start.
 		void Finish()
 		{
 			if (!g_pending) {
 				return;
 			}
-			const bool idle = Idle();
-			if (!g_pending->committed) {
-				if (!idle) {
-					g_pending->busySeen = true;
-				} else if (g_pending->busySeen) {
-					Record("engine idle again");
+			if (!Idle()) {
+				g_pending->busySeen = true;
+			} else if (g_pending->busySeen) {
+				Record("placed");
+			} else if (Clock::now() - g_pending->startedAt > std::chrono::seconds(2)) {
+				if (Debug()) {
+					REX::INFO("History: the edit of {:08X} never started", g_pending->objects.empty() ? 0 : g_pending->objects.front().formID);
 				}
-				return;
+				g_pending.reset();
 			}
-			const auto waited = Clock::now() - g_pending->committedAt;
-			if (!idle && waited < std::chrono::seconds(2)) {
-				return;
-			}
-			if (waited < std::chrono::milliseconds(100)) {
-				return;  // let the engine settle the item (snapping) first
-			}
-			Record("committed");
 		}
 
 		void Apply(const Entry& a_entry, bool a_undo)
@@ -355,7 +263,7 @@ namespace WSA::History
 				return;
 			}
 			if (g_pending) {
-				if (!g_pending->committed && !Idle()) {
+				if (!Idle()) {
 					REX::INFO("History: {} ignored while something is being moved", request == kUndo ? "undo" : "redo");
 					if (Debug() && g_service) {
 						static REL::Relocation<std::uintptr_t> idle{ GameID::StateIdleVtable };
@@ -583,40 +491,12 @@ namespace WSA::History
 			}
 		}
 
-		bool Patch(const REL::ID& a_vtable, const REL::ID& a_expected, RunCommand a_hook, RunCommand& a_original, const char* a_name)
-		{
-			REL::Relocation<std::uintptr_t> vtable{ a_vtable };
-			const auto                       current = *reinterpret_cast<const std::uintptr_t*>(vtable.address() + sizeof(void*));
-			if (current != a_expected.address()) {
-				REX::ERROR("The {} command's run slot (vtable ID {}) is not ID {}", a_name, a_vtable.id(), a_expected.id());
-				return false;
-			}
-			a_original = reinterpret_cast<RunCommand>(vtable.write_vfunc(1, a_hook));
-			return true;
-		}
 	}
 
 	bool Install()
 	{
-		REL::Relocation<std::uintptr_t> edit{ GameID::EditItemCommandVtable };
-		REL::Relocation<std::uintptr_t> commit{ GameID::CommitCommandVtable };
-		REL::Relocation<std::uintptr_t> cancel{ GameID::CancelCommandVtable };
-		REL::Relocation<std::uintptr_t> cycle{ GameID::CycleCommandVtable };
-		REL::Relocation<std::uintptr_t> revert{ GameID::RevertCommandVtable };
-		const auto                       slot = [](const REL::Relocation<std::uintptr_t>& a_vtable) {
-            return *reinterpret_cast<const std::uintptr_t*>(a_vtable.address() + sizeof(void*));
-		};
-		if (slot(edit) != kRunEdit.address() || slot(commit) != kRunCommit.address() || slot(cancel) != kRunCancel.address() ||
-			slot(cycle) != kRunCycle.address() || slot(revert) != kRunRevert.address()) {
-			REX::ERROR("The workshop's edit, commit and cancel commands are not as expected; no undo history");
-			return false;
-		}
-		Patch(GameID::EditItemCommandVtable, kRunEdit, &RunEdit, g_runEdit, "edit");
-		Patch(GameID::CommitCommandVtable, kRunCommit, &RunCommit, g_runCommit, "commit");
-		Patch(GameID::CancelCommandVtable, kRunCancel, &RunCancel, g_runCancel, "cancel");
-		Patch(GameID::CycleCommandVtable, kRunCycle, &RunCycle, g_runCycle, "cycle behaviour");
-		Patch(GameID::RevertCommandVtable, kRunRevert, &RunRevert, g_runRevert, "revert behaviour");
-		REX::INFO("History hooks installed");
+		static REL::Relocation<std::uintptr_t> service{ GameID::WorkshopService };
+		g_service = reinterpret_cast<void*>(service.address());
 
 		// The keys: stopped before the workshop menu sees them. Another mod may hook the same slot;
 		// the plugin then calls through it.
@@ -630,6 +510,15 @@ namespace WSA::History
 		g_inputHooked = true;
 		REX::INFO("History key hook installed (Ctrl+Z and Ctrl+Y no longer reach the workshop menu)");
 		return true;
+	}
+
+	void EditStarting(RE::TESObjectREFR* a_ref)
+	{
+		if (!Settings::Get().enabled || !Settings::Get().history) {
+			return;
+		}
+		std::scoped_lock lock(g_lock);
+		Begin(a_ref);
 	}
 
 	void Update()

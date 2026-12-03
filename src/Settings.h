@@ -39,9 +39,9 @@ namespace WSA
 		std::uint32_t decorateButtonKey{ 0x4A };
 
 		// [Selection] (cont.) Objects that moving could crash the game with (ship parts and what they
-		// spawn, and pieces of a pack-in where those aren't allowed) are highlighted but locked: E on
-		// them shows this message (a $ key is the game's text). Off: they can't be picked.
-		bool        showLocked{ true };
+		// spawn, and pieces of a pack-in where those aren't allowed) can't be picked. When the plugin
+		// refuses an action (delete of an object you don't aim at), it shows this message (a $ key is
+		// the game's text; empty: none).
 		std::string lockedMessage{ "You can't edit this object." };
 
 		// [History]

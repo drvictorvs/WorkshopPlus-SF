@@ -61,8 +61,8 @@ SFSE_PLUGIN_LOAD(const SFSE::LoadInterface* a_sfse)
 	}
 	REX::INFO("Workshop template {:08X}; remove after use {}; autosave on workshop {}; decorate key {:#04X}; scanner Decorate button {} (\"{}\")",
 		settings.workshopTemplate, settings.removeWorkshop, settings.autosaveOnWorkshop, settings.decorateKey, settings.decorateButton, settings.decorateLabel);
-	REX::INFO("Selection: any object {}, show locked {} (\"{}\"), hold to open {} ({:.2f} s, \"{}\"), release unmoved {}",
-		settings.selectAnyObject, settings.showLocked, settings.lockedMessage, settings.holdToOpenDoor, settings.openDoorHoldTime,
+	REX::INFO("Selection: any object {}, refusal message \"{}\", hold to open {} ({:.2f} s, \"{}\"), release unmoved {}",
+		settings.selectAnyObject, settings.lockedMessage, settings.holdToOpenDoor, settings.openDoorHoldTime,
 		settings.openDoorLabel, settings.releaseUnmoved);
 	REX::INFO("  outposts {}; ships {}; homes {}", WSA::Settings::Describe(settings.outpost), WSA::Settings::Describe(settings.ship),
 		WSA::Settings::Describe(settings.home));

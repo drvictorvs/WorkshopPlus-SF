@@ -1,5 +1,7 @@
 #include "Selection.h"
 
+#include "History.h"
+
 #include "Scanner.h"
 
 #include "Engine.h"
@@ -212,7 +214,6 @@ namespace WSA::Selection
 		std::mutex                                     g_lockedLock;
 		std::unordered_map<std::uint32_t, const char*> g_locked;
 		std::uint32_t                                  g_lockedFor{ 0 };  // the workshop
-		bool                                           g_actionHooked{ false };
 
 		std::optional<std::chrono::steady_clock::time_point> g_lastNotice;
 		std::uint32_t                                        g_lastNoticeFor{ 0 };
@@ -232,14 +233,12 @@ namespace WSA::Selection
 			return it != g_locked.end() ? it->second : nullptr;
 		}
 
-		// A crash risk the pick filter met: highlighted and locked (true), or not pickable (false) when
-		// locked objects aren't shown or the plugin can't stop their move action.
-		bool Lock(RE::TESObjectREFR* a_ref, RE::TESObjectREFR* a_workshop, const char* a_why)
+		// A crash risk the pick filter met: never pickable. Accepting it without making it the
+		// workshop's object only moved the aim: the menu kept the object selected before it (its
+		// label, and the target of delete), while it offered the actions of the locked one. Noted for
+		// the session (the menu's action list and the action guards below).
+		void Lock(RE::TESObjectREFR* a_ref, RE::TESObjectREFR* a_workshop, const char* a_why)
 		{
-			if (!Settings::Get().showLocked || !g_actionHooked) {
-				LogRefusal(a_ref, a_why);
-				return false;
-			}
 			bool added = false;
 			bool newWorkshop = false;
 			{
@@ -257,12 +256,30 @@ namespace WSA::Selection
 					REX::INFO("Workshop {:08X}: ship workshop {}; game ship test for it: {} ({})", Engine::FormID(a_workshop),
 						Scanner::IsShipWorkshop(a_workshop), Engine::InShip(a_workshop), Engine::ShipTestInfo(a_workshop));
 				}
-				REX::INFO("Locked (highlighted, can't be moved: {}): {}", a_why, Describe(a_ref));
+				REX::INFO("Locked (not selectable: {}): {}", a_why, Describe(a_ref));
 			}
-			return true;
 		}
 
-		// E (or the edit event) on a locked object: nothing happens but the notification.
+		// The notification for a refused action (sLockedMessage), once per press: repeats of the same
+		// action on the same object within 1.5 s don't queue more.
+		void Notice(std::uint32_t a_formID)
+		{
+			{
+				std::scoped_lock lock(g_lockedLock);
+				const auto       now = std::chrono::steady_clock::now();
+				if (g_lastNotice && g_lastNoticeFor == a_formID && now - *g_lastNotice < std::chrono::milliseconds(1500)) {
+					return;
+				}
+				g_lastNotice = now;
+				g_lastNoticeFor = a_formID;
+			}
+			const auto text = Engine::Translate(Settings::Get().lockedMessage);
+			if (!text.empty()) {
+				Engine::Notify(text.c_str());
+			}
+		}
+
+		// E on a locked object: nothing happens but the notification.
 		void RefuseEdit(RE::TESObjectREFR* a_ref, const char* a_why, const char* a_what)
 		{
 			auto* const base = Engine::BaseObject(a_ref);
@@ -271,20 +288,7 @@ namespace WSA::Selection
 			if (Debug()) {
 				REX::INFO("  {}", Describe(a_ref));
 			}
-			// Once per press: the action and a following edit event (or a repeat) don't queue more.
-			{
-				std::scoped_lock lock(g_lockedLock);
-				const auto       now = std::chrono::steady_clock::now();
-				if (g_lastNotice && g_lastNoticeFor == Engine::FormID(a_ref) && now - *g_lastNotice < std::chrono::milliseconds(1500)) {
-					return;
-				}
-				g_lastNotice = now;
-				g_lastNoticeFor = Engine::FormID(a_ref);
-			}
-			const auto text = Engine::Translate(Settings::Get().lockedMessage);
-			if (!text.empty()) {
-				Engine::Notify(text.c_str());
-			}
+			Notice(Engine::FormID(a_ref));
 		}
 
 		bool Moved(const Adopted& a_entry, const RE::TESObjectREFR* a_ref)
@@ -433,14 +437,40 @@ namespace WSA::Selection
 					}
 				}
 			}
-			// A move of a locked object: dropped before the menu starts editing it (ID 121800 would post
-			// EditItemEvent), with the notification instead.
-			if (a_event && IsMove(*reinterpret_cast<const std::uint32_t*>(reinterpret_cast<std::uintptr_t>(a_event) + GameID::Offset::MenuAction))) {
+			if (a_event) {
+				const auto action = *reinterpret_cast<const std::uint32_t*>(reinterpret_cast<std::uintptr_t>(a_event) + GameID::Offset::MenuAction);
 				static REL::Relocation<std::uint32_t*> pickHandle{ GameID::PickHandle };
-				const auto                             ref = Engine::FromHandle(*pickHandle);
-				if (const auto* why = LockedReason(ref.get())) {
-					RefuseEdit(ref.get(), why, "move");
-					return 0;
+				const auto                             aimed = Engine::FromHandle(*pickHandle);
+				// A move of a locked object: dropped before the menu starts editing it (ID 121800 would post
+				// EditItemEvent), with the notification instead. Otherwise the edit of the object you aim at
+				// starts: the history notes where it was.
+				if (IsMove(action)) {
+					if (const auto* why = LockedReason(aimed.get())) {
+						RefuseEdit(aimed.get(), why, "move");
+						return 0;
+					}
+					if (aimed) {
+						History::EditStarting(aimed.get());
+					}
+				}
+				// Delete acts on the menu's selected object, which isn't always the one you aim at (the
+				// actions you see are the aimed-at object's): dropped unless they are the same object.
+				if (action == GameID::kActionDelete) {
+					const auto* const owner = *reinterpret_cast<const std::uintptr_t* const*>(a_event);
+					const auto        selectedHandle = owner ? *reinterpret_cast<const std::uint32_t*>(reinterpret_cast<std::uintptr_t>(owner) + GameID::Offset::MenuSelectedHandle) : 0U;
+					const auto        selected = Engine::FromHandle(selectedHandle);
+					const char*       why = nullptr;
+					if (selected && (!aimed || selected.get() != aimed.get())) {
+						why = "the menu's selected object is not the one you aim at";
+					} else if (selected) {
+						why = LockedReason(selected.get());
+					}
+					if (why) {
+						REX::INFO("Refused delete of {}: {}; aiming at {}", selected ? std::format("{:08X} \"{}\"", Engine::FormID(selected.get()), Engine::DisplayName(selected.get())) : "nothing",
+							why, aimed ? std::format("{:08X}", Engine::FormID(aimed.get())) : "nothing");
+						Notice(selected ? Engine::FormID(selected.get()) : 0);
+						return 0;
+					}
 				}
 			}
 			return g_actionHandler(a_event);
@@ -516,9 +546,9 @@ namespace WSA::Selection
 				const char* const why = linkedHere ? nullptr : Refusal(a_ref, workshop);
 				const char* const risk = CrashRisk(a_ref, workshop);
 				if (risk && (accepted || !why)) {
-					// Whether the game accepted it or the plugin would link it: highlighted, never linked,
-					// and E on it refused (or not pickable at all).
-					accepted = Lock(a_ref, workshop, risk);
+					// Whether the game accepted it or the plugin would link it: not pickable.
+					Lock(a_ref, workshop, risk);
+					accepted = false;
 				} else if (why) {
 					LogRefusal(a_ref, why);
 				} else if (!linkedHere) {
@@ -583,7 +613,6 @@ namespace WSA::Selection
 				IsJumpTo(GameID::kActionSinkJump, GameID::MenuActionHandler)) {
 				REL::GetTrampoline().write_call<5>(Address(GameID::kActionCall), &ActionReceived);
 				REL::GetTrampoline().write_jmp<5>(Address(GameID::kActionSinkJump), &ActionReceived);
-				g_actionHooked = true;
 				REX::INFO("Action hooks installed");
 			}
 		}
@@ -620,10 +649,6 @@ namespace WSA::Selection
 	}
 
 	void DropNextMove() { g_dropMove = std::chrono::steady_clock::now(); }
-
-	const char* LockReason(const RE::TESObjectREFR* a_ref) { return LockedReason(a_ref); }
-
-	void RefuseLockedEdit(RE::TESObjectREFR* a_ref, const char* a_why, const char* a_what) { RefuseEdit(a_ref, a_why, a_what); }
 
 	std::string Describe(RE::TESObjectREFR* a_ref)
 	{

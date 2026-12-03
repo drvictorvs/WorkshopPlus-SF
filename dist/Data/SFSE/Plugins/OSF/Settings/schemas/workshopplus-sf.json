@@ -178,19 +178,12 @@
         "hint": "The key held: E is the game's default for the workshop's confirm control. Change it if you moved that control to another key."
       },
       {
-        "key": "showLocked",
-        "type": "bool",
-        "label": "Highlight locked objects",
-        "default": true,
-        "hint": "Objects that moving could crash the game with (a ship's modules and what they spawn, such as a hab's structure; the pieces a pack-in placed, where those aren't allowed) are highlighted like the others, but locked: E on them shows the message below instead of moving them. Off: they can't be picked at all."
-      },
-      {
         "key": "lockedMessage",
         "type": "string",
-        "label": "Locked object message",
+        "label": "Refusal message",
         "default": "You can't edit this object.",
         "maxLength": 256,
-        "hint": "A text starting with $ is the game's own text in your language."
+        "hint": "Shown when the plugin refuses an action: delete (R) when the object the game would delete isn't the one you aim at. A text starting with $ is the game's own text in your language; empty: no message."
       },
       {
         "key": "releaseUnmoved",
@@ -234,7 +227,7 @@
         "type": "bool",
         "label": "Pieces of pack-ins",
         "default": false,
-        "hint": "WARNING: may crash the game. Editing these in ships crashed the game every time; here they are untested. The single objects a pack-in placed (one piece of a clutter set or prefab), rather than the group. Off: they are highlighted but locked (see Highlight locked objects)."
+        "hint": "WARNING: may crash the game. Editing these in ships crashed the game every time; here they are untested. The single objects a pack-in placed (one piece of a clutter set or prefab), rather than the group. Off: they can't be picked."
       },
       {
         "key": "outpostFurniture",
@@ -334,7 +327,7 @@
         "type": "bool",
         "label": "Pieces of pack-ins",
         "default": false,
-        "hint": "WARNING: may crash the game. Editing these in a ship crashed the game every time; those of a ship's own parts stay locked whatever this says. The single objects a pack-in placed (one piece of a clutter set or prefab), rather than the group. Off: they are highlighted but locked (see Highlight locked objects)."
+        "hint": "WARNING: may crash the game. Editing these in a ship crashed the game every time; those of a ship's own parts stay locked whatever this says. The single objects a pack-in placed (one piece of a clutter set or prefab), rather than the group. Off: they can't be picked."
       },
       {
         "key": "shipFurniture",
@@ -434,7 +427,7 @@
         "type": "bool",
         "label": "Pieces of pack-ins",
         "default": false,
-        "hint": "WARNING: may crash the game. Editing these in ships crashed the game every time; here they are untested. The single objects a pack-in placed (one piece of a clutter set or prefab), rather than the group. Off: they are highlighted but locked (see Highlight locked objects)."
+        "hint": "WARNING: may crash the game. Editing these in ships crashed the game every time; here they are untested. The single objects a pack-in placed (one piece of a clutter set or prefab), rather than the group. Off: they can't be picked."
       },
       {
         "key": "homeFurniture",
