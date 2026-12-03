@@ -126,6 +126,14 @@ namespace WSA::GameID
 	// Workshop::ExtraData: the reference is a workshop.
 	inline constexpr std::uint8_t kExtraWorkshop = 0xBC;
 
+	// Extra data that marks a reference spawned as part of something larger (CommonLibSF's numbers,
+	// which hold here for 0x29, 0x80, 0xBC and 0xF7). Every object whose edit crashed the game
+	// (statics in a ship's habs, 0.11.4-0.14.0) carried all three; furniture that moved fine in the
+	// same ship carried none.
+	inline constexpr std::uint8_t kExtraSourcePackIn = 0xD4;           // ExtraSourcePackIn: spawned by a pack-in
+	inline constexpr std::uint8_t kExtraGroupedPackin = 0xDA;          // ExtraGroupedPackin: a member of a pack-in group
+	inline constexpr std::uint8_t kExtraBlueprintPartOrigin = 0xDD;   // ExtraBlueprintPartOriginData: spawned from a ship part's blueprint
+
 	// bool (TESObjectREFR*). "A door that opens in place" (no linked teleport, or a keyword): the
 	// pick filter accepts these so you can open them, and the workshop menu then offers "open",
 	// which takes E from "move".

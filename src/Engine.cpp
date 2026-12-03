@@ -148,6 +148,38 @@ namespace WSA::Engine
 			data ? "yes" : "no", data ? std::to_string(static_cast<int>(*reinterpret_cast<const std::uint8_t*>(data + 0x68))) : "-");
 	}
 
+	namespace
+	{
+		// Names for the extra data types seen on workshop objects (CommonLibSF's numbering), for the log.
+		const char* ExtraTypeName(std::uint8_t a_type)
+		{
+			switch (a_type) {
+			case 0x0E: return "StartingPosition";
+			case 0x10: return "AnimGraphManager";
+			case 0x29: return "Teleport";
+			case 0x3D: return "LastFinishedSequence";
+			case 0x45: return "StartingWorldOrCell";
+			case 0x4C: return "LinkedRef";
+			case 0x4D: return "LinkedRefChildren";
+			case 0x80: return "AliasInstanceArray";
+			case 0x84: return "PromotedRef";
+			case 0x96: return "TextDisplayData";
+			case 0x9C: return "Flags";
+			case 0xB4: return "OriginalBaseObject";
+			case 0xB5: return "MaterialSwap";
+			case 0xBC: return "Workshop";
+			case 0xBF: return "ActorValueStorage";
+			case 0xD0: return "FurnitureEntryData";
+			case 0xD4: return "SourcePackIn";
+			case 0xDA: return "GroupedPackin";
+			case 0xDD: return "BlueprintPartOriginData";
+			case 0xF5: return "ExternalEmittanceData";
+			case 0xF7: return "ShipBlueprintSnapData";
+			default: return nullptr;
+			}
+		}
+	}
+
 	std::string ExtraTypes(const RE::TESObjectREFR* a_ref)
 	{
 		// ref+0xC8: the extra data; its first entry at +8; entries: next at +8, type at +0x12.
@@ -155,7 +187,9 @@ namespace WSA::Engine
 		std::string out;
 		const auto* entry = list ? *reinterpret_cast<const std::byte* const*>(list + 8) : nullptr;
 		for (int i = 0; entry && i < 128; ++i) {
-			out += std::format("{}{:#04x}", out.empty() ? "" : " ", *reinterpret_cast<const std::uint8_t*>(entry + 0x12));
+			const auto  type = *reinterpret_cast<const std::uint8_t*>(entry + 0x12);
+			const auto* name = ExtraTypeName(type);
+			out += std::format("{}{:#04x}{}{}", out.empty() ? "" : " ", type, name ? " " : "", name ? name : "");
 			entry = *reinterpret_cast<const std::byte* const*>(entry + 8);
 		}
 		return out.empty() ? "none" : out;

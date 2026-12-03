@@ -141,15 +141,25 @@ namespace WSA::Selection
 			if (Engine::HasExtra(a_ref, GameID::kExtraShipBlueprintSnapData) || Engine::HasKeyword(a_ref, GameID::kShipModuleKeyword)) {
 				return "part of a ship";
 			}
-			// In a ship (or a ship's own workshop), a hab's walls, netting and built-in screens are
-			// statics spawned with the hab, and editing them crashed the game (also a static in a ship, as
-			// the engine's workshop item code handled a pack-in). Until they can be told apart from static
-			// clutter, statics and pack-ins there are locked unless bSelectShipStatics is on.
+			// What a ship part spawns (a hab's walls, netting, built-in screens): starting an edit of one
+			// crashed the game each time, in the engine's workshop item code as it handled the pack-in the
+			// object came from. Those objects carried blueprint part origin data, and the pack-in extras
+			// below.
+			if (Engine::HasExtra(a_ref, GameID::kExtraBlueprintPartOrigin)) {
+				return "part of a ship's structure";
+			}
+			// An object a pack-in spawned (one of its group), not the pack-in reference itself.
+			auto* const        base = Engine::BaseObject(a_ref);
+			const std::uint8_t type = base ? Engine::FormType(base) : std::uint8_t{ 0 };
+			if (type != GameID::FormType::PackIn &&
+				(Engine::HasExtra(a_ref, GameID::kExtraSourcePackIn) || Engine::HasExtra(a_ref, GameID::kExtraGroupedPackin))) {
+				return "part of a pack-in";
+			}
+			// Statics and pack-ins in a ship (or a ship's own workshop) that carry none of the above stay
+			// locked too, unless bSelectShipStatics is on.
 			if (Settings::Get().selectShipStatics) {
 				return nullptr;
 			}
-			auto* const        base = Engine::BaseObject(a_ref);
-			const std::uint8_t type = base ? Engine::FormType(base) : std::uint8_t{ 0 };
 			if ((type == GameID::FormType::Static || type == GameID::FormType::PackIn) &&
 				(Engine::InShip(a_ref) || Scanner::IsShipWorkshop(a_workshop))) {
 				return "a static or pack-in in a ship";

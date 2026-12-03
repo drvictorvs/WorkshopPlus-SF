@@ -210,14 +210,14 @@
         "type": "bool",
         "label": "Move statics and pack-ins inside ships",
         "default": false,
-        "hint": "In ships, statics and pack-ins can be moved too. Off by default: a hab's walls, netting and built-in screens are statics, and moving them crashed the game, so they are locked."
+        "hint": "In ships, statics and pack-ins can be moved too, except those a ship part or a pack-in spawned (a hab's walls, netting and built-in screens), which are always locked: editing them crashed the game. Off: all statics and pack-ins in ships are locked."
       },
       {
         "key": "showLocked",
         "type": "bool",
         "label": "Highlight locked objects",
         "default": true,
-        "hint": "Objects that moving could crash the game with (a ship's modules; statics and pack-ins in ships, unless moving them is on) are highlighted like the others, but locked: E on them shows the message below instead of moving them. Off: they can't be picked at all."
+        "hint": "Objects that moving could crash the game with (a ship's modules and what they spawn, such as a hab's structure; objects a pack-in spawned; statics and pack-ins in ships, unless moving them is on) are highlighted like the others, but locked: E on them shows the message below instead of moving them. Off: they can't be picked at all."
       },
       {
         "key": "lockedMessage",

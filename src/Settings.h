@@ -39,11 +39,12 @@ namespace WSA
 		std::uint32_t decorateButtonKey{ 0x4A };
 
 		// [Selection] (cont.) Objects inside a ship (that aren't already workshop items), and among them
-		// statics and pack-ins that can be moved (a hab's walls, netting and built-in screens are
-		// statics, and moving them crashed the game; otherwise they are locked).
+		// statics and pack-ins that can be moved (otherwise they are locked). Objects spawned by a ship
+		// part or a pack-in are locked either way: editing them crashed the game.
 		bool selectInShips{ true };
 		bool selectShipStatics{ false };
-		// Objects that moving could crash the game with (ship parts; statics and pack-ins in ships) are
+		// Objects that moving could crash the game with (ship parts and what they spawn, members of a
+		// pack-in, and statics and pack-ins in ships unless selectShipStatics) are
 		// highlighted but locked: E on them shows this message (a $ key is the game's text). Off: they
 		// can't be picked.
 		bool        showLocked{ true };
