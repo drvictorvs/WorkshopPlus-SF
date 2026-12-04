@@ -3,6 +3,7 @@
 #include "DoorHold.h"
 #include "GameIDs.h"
 #include "History.h"
+#include "MarkerButton.h"
 #include "OSF.h"
 #include "Scanner.h"
 #include "ScannerButton.h"
@@ -28,6 +29,7 @@ namespace WSA::MenuTick
 			OSF::ApplyChanges();
 			if (g_scanner) {
 				Scanner::Update();
+				MarkerButton::Update();
 			}
 			if (g_doorHold) {
 				DoorHold::Update();
@@ -92,7 +94,7 @@ namespace WSA::MenuTick
 		auto& trampoline = REL::GetTrampoline();
 		trampoline.write_call<5>(GameID::kAdvanceMenusA.function.address() + GameID::kAdvanceMenusA.offset, &AdvanceMenusA);
 		trampoline.write_call<5>(GameID::kAdvanceMenusB.function.address() + GameID::kAdvanceMenusB.offset, &AdvanceMenusB);
-		REX::INFO("Menu hooks installed (workshop removal {}, hold to open {}, scanner Decorate button {}, history {})", a_scanner,
+		REX::INFO("Menu hooks installed (workshop markers {}, hold to open {}, scanner Decorate button {}, history {})", a_scanner,
 			a_doorHold, g_scannerButton, g_history);
 		return true;
 	}

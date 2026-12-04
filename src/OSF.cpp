@@ -154,6 +154,23 @@ namespace WSA::OSF
 			}
 		}
 
+		void ReadRemoveMarkers(Settings& a_settings)
+		{
+			const auto option = ReadEnum("removeMarkers");
+			if (!option) {
+				return;
+			}
+			if (*option == "never") {
+				a_settings.removeMarkers = 0;
+			} else if (*option == "decoration") {
+				a_settings.removeMarkers = 1;
+			} else if (*option == "all") {
+				a_settings.removeMarkers = 2;
+			} else {
+				REX::WARN("OSF Settings: unknown removeMarkers option {}; keeping {}", *option, a_settings.removeMarkers);
+			}
+		}
+
 		void ReadAutosave(Settings& a_settings)
 		{
 			const auto option = ReadEnum("autosaveOnWorkshop");
@@ -191,8 +208,19 @@ namespace WSA::OSF
 			if (!g_templateRead) {
 				ReadTemplate(s);
 			}
-			ReadBool("removeWorkshop", s.removeWorkshop);
+			ReadRemoveMarkers(s);
 			ReadAutosave(s);
+
+			// [Markers]
+			ReadBool("markerButton", s.markerButton);
+			ReadKey("markerKey", s.markerKey);
+			ReadString("markerKeepLabel", s.markerKeepLabel);
+			ReadString("markerRemoveLabel", s.markerRemoveLabel);
+			ReadString("markerKeptMessage", s.markerKeptMessage);
+			ReadString("markerRemovedMessage", s.markerRemovedMessage);
+			ReadBool("refusalWarning", s.refusalWarning);
+			ReadString("refusalWarningText", s.refusalWarningText);
+			ReadString("landingZoneWarning", s.landingZoneWarning);
 
 			// [Scanner]
 			ReadBool("decorateButton", s.decorateButton);
@@ -226,13 +254,15 @@ namespace WSA::OSF
 				}
 			}
 
-			REX::INFO("Settings from OSF Settings: enabled {}; workshop template {:08X}; remove after use {}; autosave on workshop {}; decorate key {:#04X}; "
+			REX::INFO("Settings from OSF Settings: enabled {}; workshop template {:08X}; remove markers {}; autosave on workshop {}; decorate key {:#04X}; "
 					  "scanner Decorate button {} (key {:#04X}, \"{}\"); history {} (panel {})",
-				s.enabled, s.workshopTemplate, s.removeWorkshop, s.autosaveOnWorkshop, s.decorateKey, s.decorateButton, s.decorateButtonKey,
+				s.enabled, s.workshopTemplate, s.removeMarkers, s.autosaveOnWorkshop, s.decorateKey, s.decorateButton, s.decorateButtonKey,
 				s.decorateLabel, s.history, s.historyWindow);
 			REX::INFO("Selection from OSF Settings: any object {}, refusal message \"{}\", hold to open {} ({:.2f} s, key {:#04X}, \"{}\"), release unmoved {}",
 				s.selectAnyObject, s.lockedMessage, s.holdToOpenDoor, s.openDoorHoldTime, s.openDoorHoldKey, s.openDoorLabel, s.releaseUnmoved);
 			REX::INFO("  outposts {}; ships {}; homes {}", Settings::Describe(s.outpost), Settings::Describe(s.ship), Settings::Describe(s.home));
+			REX::INFO("Markers from OSF Settings: button {} (key {:#04X}, \"{}\" / \"{}\"), refusal warning {}",
+				s.markerButton, s.markerKey, s.markerKeepLabel, s.markerRemoveLabel, s.refusalWarning);
 		}
 
 		// Runs on an SFSE task, without a main-thread guarantee: only flag the change here.

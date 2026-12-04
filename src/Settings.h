@@ -26,9 +26,28 @@ namespace WSA
 		// (decorating anywhere), 2 any workshop (ship, outpost, decorating).
 		std::uint32_t autosaveOnWorkshop{ 1 };
 
-		// Remove the plugin's workshop when workshop mode ends on it (what was built stays). 0 leaves
-		// it in place, and the scanner opens it again in that area.
-		bool removeWorkshop{ true };
+		// Which markers the plugin placed are removed when workshop mode ends on them (what was built
+		// stays): 0 none, 1 decoration markers (a beacon is the outpost, so it stays), 2 all. The
+		// player can change it for the marker in use with the marker button below.
+		std::uint32_t removeMarkers{ 1 };
+
+		// [Markers] A button on the workshop menu while workshop mode is on a marker the plugin placed in
+		// this session: switches between keeping it and removing it when you leave (its key: a Windows
+		// virtual-key code, 0x4B = K; 0 = click only). Each label says what happens on leaving; each
+		// message is shown when you switch to it.
+		bool          markerButton{ true };
+		std::uint32_t markerKey{ 0x4B };
+		std::string   markerKeepLabel{ "MARKER: KEEP" };
+		std::string   markerRemoveLabel{ "MARKER: REMOVE" };
+		std::string   markerKeptMessage{ "This marker stays when you leave workshop mode." };
+		std::string   markerRemovedMessage{ "This marker is removed when you leave workshop mode. What you built stays." };
+
+		// Where the game refused an outpost and the plugin placed its marker anyway: a warning when that
+		// marker is to stay (as workshop mode starts on it, or when you switch to keeping it). {} is the
+		// game's reason. For an outpost beacon refused for its place, the landing-zone warning follows.
+		bool        refusalWarning{ true };
+		std::string refusalWarningText{ "The game refuses an outpost here ({}). This marker stays when you leave workshop mode." };
+		std::string landingZoneWarning{ "An outpost here can disturb this place's landing zone." };
 
 		// [Scanner]
 		// A Decorate button on the hand scanner, next to the outpost button, with this label.

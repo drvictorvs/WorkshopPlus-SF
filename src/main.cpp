@@ -59,13 +59,15 @@ SFSE_PLUGIN_LOAD(const SFSE::LoadInterface* a_sfse)
 	if (settings.debugLog) {
 		REX::INFO("Detailed log on (bDebugLog = 1)");
 	}
-	REX::INFO("Workshop template {:08X}; remove after use {}; autosave on workshop {}; decorate key {:#04X}; scanner Decorate button {} (\"{}\")",
-		settings.workshopTemplate, settings.removeWorkshop, settings.autosaveOnWorkshop, settings.decorateKey, settings.decorateButton, settings.decorateLabel);
+	REX::INFO("Workshop template {:08X}; remove markers {} (0 none, 1 decoration, 2 all); autosave on workshop {}; decorate key {:#04X}; scanner Decorate button {} (\"{}\")",
+		settings.workshopTemplate, settings.removeMarkers, settings.autosaveOnWorkshop, settings.decorateKey, settings.decorateButton, settings.decorateLabel);
 	REX::INFO("Selection: any object {}, refusal message \"{}\", hold to open {} ({:.2f} s, \"{}\"), release unmoved {}",
 		settings.selectAnyObject, settings.lockedMessage, settings.holdToOpenDoor, settings.openDoorHoldTime,
 		settings.openDoorLabel, settings.releaseUnmoved);
 	REX::INFO("  outposts {}; ships {}; homes {}", WSA::Settings::Describe(settings.outpost), WSA::Settings::Describe(settings.ship),
 		WSA::Settings::Describe(settings.home));
+	REX::INFO("Markers: button {} (key {:#04X}, \"{}\" / \"{}\"), refusal warning {}", settings.markerButton, settings.markerKey,
+		settings.markerKeepLabel, settings.markerRemoveLabel, settings.refusalWarning);
 
 	// Check every Address Library ID up front, so a missing one leaves the game untouched instead of
 	// ending it; then check the calls before patching them.

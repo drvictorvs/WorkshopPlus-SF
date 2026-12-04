@@ -32,6 +32,15 @@ namespace WSA::MenuButton
 		// Shows or hides it, enabled or not, when that changes.
 		void Set(Root* a_root, bool a_shown, bool a_enabled);
 
+		// Changes the label; the next Set sends it.
+		void SetLabel(const std::string& a_label)
+		{
+			if (a_label != _label) {
+				_label = a_label;
+				_synced = false;
+			}
+		}
+
 		// Writes the key cap's text (the key's name, as the game writes it, e.g. "J"), while the
 		// button's control has no key of its own: once after each redraw that cleared it.
 		// a_hold shows the key cap's hold underline, as the game's hold buttons do.

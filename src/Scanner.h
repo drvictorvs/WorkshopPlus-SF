@@ -12,8 +12,17 @@ namespace WSA::Scanner
 	bool Install();
 
 	// Once per frame: when workshop mode ends on a workshop the plugin placed, removes that workshop
-	// (bRemoveWorkshop). What was built there stays.
+	// unless it stays (iRemoveMarkers, or the player's choice: ToggleKeep). What was built there stays.
+	// Where the game refused an outpost, warns when workshop mode starts on a marker that stays.
 	void Update();
+
+	// While workshop mode is on a marker the plugin placed in this session: whether it stays when
+	// workshop mode ends. None otherwise.
+	std::optional<bool> MarkerKept();
+
+	// Switches the marker in use between staying and being removed, and says so (with the refusal
+	// warning when it now stays where the game refused an outpost).
+	void ToggleKeep();
 
 	// Whether a workshop is a ship's own decoration workshop: in a ship, or a ship decoration marker the
 	// plugin didn't place in this session.

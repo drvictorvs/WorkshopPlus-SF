@@ -33,11 +33,16 @@
         "hint": "The workshop placed where you open it; its keywords decide the build menu's categories. Ship decoration marker and player home workshop (a lever): decorations, furniture, displays, crafting, interior lights. Outpost beacon: every outpost category (the beacon itself)."
       },
       {
-        "key": "removeWorkshop",
-        "type": "bool",
-        "label": "Remove the workshop afterwards",
-        "default": true,
-        "hint": "When you leave workshop mode, the plugin removes the workshop it placed; what you built stays and saves as usual, and the next workshop there can pick it. Off: the workshop stays where it was placed (unseen) and the scanner opens it again in its area, but no outpost can then go there."
+        "key": "removeMarkers",
+        "type": "enum",
+        "label": "Remove markers when you leave",
+        "default": "decoration",
+        "options": {
+          "never": "Never",
+          "decoration": "Decoration markers (outpost beacons stay)",
+          "all": "All"
+        },
+        "hint": "When you leave workshop mode, the plugin removes the decoration markers it placed; what you built stays and saves as usual. An outpost beacon it placed is the outpost itself, so by default it stays. The marker button switches this for the marker you're on. A marker that stays is found again by the scanner in its area."
       },
       {
         "key": "autosaveOnWorkshop",
@@ -50,6 +55,77 @@
           "any": "Any workshop mode"
         },
         "hint": "Any workshop mode: your ship, an outpost, or decorating. If the game doesn't allow saving at that moment, the plugin keeps asking for a few seconds, then gives up (the log says so)."
+      }
+    ],
+    "Markers": [
+      {
+        "key": "markerButton",
+        "type": "bool",
+        "label": "Marker button",
+        "default": true,
+        "hint": "In workshop mode on a marker the plugin placed in this session, a button on the workshop bar says whether the marker stays or is removed when you leave; press its key or click it to switch."
+      },
+      {
+        "key": "markerKey",
+        "type": "key",
+        "label": "Marker button key",
+        "default": "K",
+        "hint": "The marker button's key in workshop mode. Unbound: click only."
+      },
+      {
+        "key": "markerKeepLabel",
+        "type": "string",
+        "label": "Label: the marker stays",
+        "default": "MARKER: KEEP",
+        "maxLength": 128,
+        "hint": "A text starting with $ is the game's own text in your game's language; anything else is shown as written."
+      },
+      {
+        "key": "markerRemoveLabel",
+        "type": "string",
+        "label": "Label: the marker is removed",
+        "default": "MARKER: REMOVE",
+        "maxLength": 128,
+        "hint": "A text starting with $ is the game's own text in your game's language; anything else is shown as written."
+      },
+      {
+        "key": "markerKeptMessage",
+        "type": "string",
+        "label": "Message: the marker stays",
+        "default": "This marker stays when you leave workshop mode.",
+        "maxLength": 256,
+        "hint": "Shown when you switch the marker to staying. Empty: no message."
+      },
+      {
+        "key": "markerRemovedMessage",
+        "type": "string",
+        "label": "Message: the marker is removed",
+        "default": "This marker is removed when you leave workshop mode. What you built stays.",
+        "maxLength": 256,
+        "hint": "Shown when you switch the marker to being removed. Empty: no message."
+      },
+      {
+        "key": "refusalWarning",
+        "type": "bool",
+        "label": "Warn where the game refuses outposts",
+        "default": true,
+        "hint": "Where the game refused an outpost and the plugin placed its marker anyway, a warning when that marker is to stay: as workshop mode starts on it, or when you switch it to staying."
+      },
+      {
+        "key": "refusalWarningText",
+        "type": "string",
+        "label": "Warning",
+        "default": "The game refuses an outpost here ({}). This marker stays when you leave workshop mode.",
+        "maxLength": 256,
+        "hint": "{} is the game's reason: restricted area, location not allowed, outpost limit reached, or skill required."
+      },
+      {
+        "key": "landingZoneWarning",
+        "type": "string",
+        "label": "Landing zone warning",
+        "default": "An outpost here can disturb this place's landing zone.",
+        "maxLength": 256,
+        "hint": "Added to the warning for an outpost beacon placed where the game refuses outposts for the place itself (restricted area, location not allowed). Empty: not added."
       }
     ],
     "Scanner": [
