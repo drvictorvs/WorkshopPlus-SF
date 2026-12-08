@@ -12,6 +12,7 @@ namespace
 {
 	bool g_active = false;
 	bool g_menuTick = false;  // the per-frame update runs (the kept markers menu is answered there)
+	bool g_history = false;   // undo and redo are installed (they listen to the workshop's item events)
 
 	void OnMessage(SFSE::MessagingInterface::Message* a_msg)
 	{
@@ -46,6 +47,9 @@ namespace
 			WSA::OSF::ApplyChanges();
 			WSA::MarkerMenu::RegisterHotkey();  // nothing once registered
 			WSA::Scanner::CheckTemplate();
+			if (g_history) {
+				WSA::History::RegisterEvents();
+			}
 			REX::INFO("Ready");
 			break;
 		default:
@@ -103,6 +107,7 @@ SFSE_PLUGIN_LOAD(const SFSE::LoadInterface* a_sfse)
 		const bool history = WSA::History::Install();
 		const bool menus = WSA::MenuTick::Install(scanner, selection, true, history);
 		g_menuTick = menus && scanner;
+		g_history = history && menus;
 		g_active = scanner || selection;
 		if (!g_active) {
 			ReportInactive("The game's code isn't what this version expects.", kUpdate);

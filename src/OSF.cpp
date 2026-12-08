@@ -229,6 +229,7 @@ namespace WSA::OSF
 
 			// [History]
 			ReadBool("history", s.history);
+			ReadBool("historyBar", s.historyBar);
 			ReadBool("historyWindow", s.historyWindow);
 			ReadString("historyTitle", s.historyTitle);
 			ReadInt("historyLines", s.historyLines);
@@ -255,9 +256,9 @@ namespace WSA::OSF
 			}
 
 			REX::INFO("Settings from OSF Settings: enabled {}; workshop template {:08X}; remove markers {}; autosave on workshop {}; decorate key {:#04X}; "
-					  "scanner Decorate button {} (key {:#04X}, \"{}\"); history {} (panel {})",
+					  "scanner Decorate button {} (key {:#04X}, \"{}\"); history {} (Ctrl bar {}, panel {})",
 				s.enabled, s.workshopTemplate, s.removeMarkers, s.autosaveOnWorkshop, s.decorateKey, s.decorateButton, s.decorateButtonKey,
-				s.decorateLabel, s.history, s.historyWindow);
+				s.decorateLabel, s.history, s.historyBar, s.historyWindow);
 			REX::INFO("Selection from OSF Settings: any object {}, refusal message \"{}\", hold to open {} ({:.2f} s, key {:#04X}, \"{}\"), release unmoved {}",
 				s.selectAnyObject, s.lockedMessage, s.holdToOpenDoor, s.openDoorHoldTime, s.openDoorHoldKey, s.openDoorLabel, s.releaseUnmoved);
 			REX::INFO("  outposts {}; ships {}; homes {}", Settings::Describe(s.outpost), Settings::Describe(s.ship), Settings::Describe(s.home));

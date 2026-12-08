@@ -142,6 +142,7 @@ namespace WSA
 			{ "Scanner", "sDecorateLabel", Kind::String, &decorateLabel },
 			{ "Scanner", "iDecorateButtonKey", Kind::Number, &decorateButtonKey },
 			{ "History", "bHistory", Kind::Bool, &history },
+			{ "History", "bHistoryBar", Kind::Bool, &historyBar },
 			{ "History", "bHistoryWindow", Kind::Bool, &historyWindow },
 			{ "History", "sHistoryTitle", Kind::String, &historyTitle },
 			{ "History", "iHistoryLines", Kind::Number, &historyLines },

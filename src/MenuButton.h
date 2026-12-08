@@ -52,6 +52,15 @@ namespace WSA::MenuButton
 		// Whether a button is on screen (its display object's visible).
 		static bool Shown(const Value& a_button);
 
+		// Its index on the bar (the order buttons were added), or -1 when not added.
+		std::int32_t Index() const { return _index; }
+
+		// How many buttons the bar has (MyButtonManager.NumButtons), or -1 if it can't be read.
+		std::int32_t Count(Root* a_root);
+
+		// Lays the bar out again (RefreshButtons), after buttons were shown or hidden.
+		void Refresh(Root* a_root);
+
 	private:
 		bool Data(Root* a_root, bool a_shown, bool a_enabled, Value* a_data);
 

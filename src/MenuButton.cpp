@@ -191,6 +191,23 @@ namespace WSA::MenuButton
 		return bar.Invoke("GetButton", a_button, &index, 1) && a_button->IsObject();
 	}
 
+	std::int32_t Button::Count(Root* a_root)
+	{
+		Value bar;
+		if (!a_root->GetVariable(&bar, _bar) || !bar.IsObject()) {
+			return -1;
+		}
+		return NumButtons(bar);
+	}
+
+	void Button::Refresh(Root* a_root)
+	{
+		Value bar;
+		if (a_root->GetVariable(&bar, _bar) && bar.IsObject()) {
+			bar.Invoke("RefreshButtons");
+		}
+	}
+
 	bool Button::Shown(const Value& a_button)
 	{
 		Value visible;

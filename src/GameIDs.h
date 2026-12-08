@@ -117,6 +117,7 @@ namespace WSA::GameID
 	// BGSKeyword* (global; the "WorkshopItem" default object's form: WorkshopItemKeyword, 00054BA6).
 	// Workshop items are linked to their workshop under it.
 	inline constexpr REL::ID WorkshopItemKeyword{ 913293 };
+	inline constexpr std::uint32_t kWorkshopItemKeyword = 0x00054BA6;  // the same keyword, by form ID
 
 	inline constexpr std::uint8_t kExtraAliasInstanceArray = 0x80;  // quest aliases
 
@@ -191,8 +192,33 @@ namespace WSA::GameID
 	// The workshop engine service (BSService) the menu posts its event commands to (cmd+0x10); its
 	// state at +0x490.
 	inline constexpr REL::ID WorkshopService{ 928905 };
-	// WorkshopEngine::StateIdle's vtable: the engine waits for the next action (nothing being moved).
+	// The engine's states are static objects; the service's state (+0x490) points at one, whose first
+	// field is its vtable. StateIdle (vtable 466669) is the state outside workshop mode; in workshop
+	// mode the engine rests in StateInspect (vtable 467015, object ID 839264, entered by ID 121412),
+	// which handles the item events (RemoveItemEvent: slot 0xC0; NewItemEvent: 0xF0; EditItemEvent:
+	// 0xC8); StateIdle's slots for those do nothing. Neither derives from WorkshopModeState, the base
+	// of the busy states (placement, snapping, waiting for 3D, ...).
 	inline constexpr REL::ID StateIdleVtable{ 466669 };
+	inline constexpr REL::ID StateInspectVtable{ 467015 };
+
+	// The workshop's item events (BSTEventSource getters; the vtables check what they return). Sent
+	// synchronously (BSTEventSource::Notify) by the workshop item classes when an item is built
+	// (Workshop::ItemPlacedEvent: SingleWorkshopItem's slot 0xA0, ID 74096; pack-ins: 74153), moved
+	// (ItemMovedEvent: slot 0x90 through ID 74087) and removed (ItemRemovedEvent: the engine's remove,
+	// ID 121619). Placed: {u8, workshop +0x8, item +0x10, player +0x18}; moved and removed: {workshop,
+	// item +0x8, player +0x10}, all NiPointer<TESObjectREFR>.
+	inline constexpr REL::ID ItemPlacedSource{ 73963 };
+	inline constexpr REL::ID ItemPlacedSourceVtable{ 430723 };
+	inline constexpr REL::ID ItemRemovedSource{ 73964 };
+	inline constexpr REL::ID ItemRemovedSourceVtable{ 430725 };
+	inline constexpr REL::ID ItemMovedSource{ 73952 };
+	inline constexpr REL::ID ItemMovedSourceVtable{ 430781 };
+
+	// void (u32 handle). The workshop menu's Delete (action 0x10 in ID 96259): removes an item the way
+	// the game does, refunding what it cost. It asks first (Yes / No message box) where the game asks,
+	// otherwise posts RemoveItemEvent {vtable 467301, the reference} to the engine, whose StateInspect
+	// removes it (and what belongs with it) through ID 121619.
+	inline constexpr REL::ID RemoveItem{ 121801 };
 	namespace Offset
 	{
 		inline constexpr std::ptrdiff_t CommandService = 0x10;

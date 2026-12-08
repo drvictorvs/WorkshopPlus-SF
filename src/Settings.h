@@ -64,9 +64,12 @@ namespace WSA
 		std::string lockedMessage{ "You can't edit this object." };
 
 		// [History]
-		// Undo and redo of moves in workshop mode (Ctrl+Z, Ctrl+Y), and the history panel: how many
-		// lines, its font size, and its top-left corner on the 1920x1080 menu.
+		// Undo and redo in workshop mode (Ctrl+Z, Ctrl+Y): moves, and undo of building; the Options
+		// (Ctrl) button on the workshop menu's bar, which shows Undo (Z) and Redo (Y) while Ctrl is held;
+		// and the history panel: how many lines, its font size, and its top-left corner on the
+		// 1920x1080 menu.
 		bool          history{ true };
+		bool          historyBar{ true };
 		bool          historyWindow{ true };
 		std::string   historyTitle{ "HISTORY" };
 		std::uint32_t historyLines{ 10 };
