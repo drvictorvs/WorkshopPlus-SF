@@ -30,7 +30,7 @@ namespace WSA::Scanner
 	// warning when it now stays where the game refused an outpost).
 	void ToggleKeep();
 
-	// The marker is removed when workshop mode ends on it (OSF Settings' list, for the marker in use).
+	// The marker is removed when workshop mode ends on it (Delete in the kept markers menu, for the marker in use).
 	void RemoveOnLeaving(Markers::Marker& a_marker);
 
 	// Whether workshop mode is on this marker now.

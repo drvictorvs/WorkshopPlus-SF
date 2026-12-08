@@ -2,6 +2,9 @@
   "schemaVersion": 1,
   "title": "Workshop Plus",
   "description": "Open the workshop from the hand scanner wherever you are, and move the objects that were already there.",
+  "hotkeys": {
+    "openMarkers": { "label": "Open kept markers", "group": "Markers" }
+  },
   "groups": {
     "General": [
       {
@@ -42,7 +45,7 @@
           "decoration": "Decoration markers (outpost beacons stay)",
           "all": "All"
         },
-        "hint": "When you leave workshop mode, the plugin removes the decoration markers it placed; what you built stays and saves as usual. An outpost beacon it placed is the outpost itself, so by default it stays. The marker button switches this for the marker you're on. A marker that stays is found again by the scanner in its area, and stays whatever this says until you switch it or delete it in the Kept markers section."
+        "hint": "When you leave workshop mode, the plugin removes the decoration markers it placed; what you built stays and saves as usual. An outpost beacon it placed is the outpost itself, so by default it stays. The marker button switches this for the marker you're on. A marker that stays is found again by the scanner in its area, and stays whatever this says until you switch it or delete it in the Kept markers menu (OSF Settings' launcher, or the Open kept markers hotkey)."
       },
       {
         "key": "autosaveOnWorkshop",
@@ -126,13 +129,6 @@
         "default": "An outpost here can disturb this place's landing zone.",
         "maxLength": 256,
         "hint": "Added to the warning for an outpost beacon placed where the game refuses outposts for the place itself (restricted area, location not allowed). Empty: not added."
-      },
-      {
-        "key": "markerList",
-        "type": "bool",
-        "label": "List of kept markers",
-        "default": true,
-        "hint": "A Kept markers section at the end of this page (with OSF Settings before 1.2.0, a page of its own): the markers the plugin kept in the game you have loaded, nearest first. Set one to Delete and it is removed when you go back to the game; what was built there stays. Markers kept before version 0.18.0 aren't listed."
       }
     ],
     "Scanner": [

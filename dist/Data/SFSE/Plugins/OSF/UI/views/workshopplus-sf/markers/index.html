@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Kept markers</title>
+  <link rel="stylesheet" href="style.css?v=0.19.0">
+  <script src="/shared/osfui.js"></script>
+  <script src="main.js?v=0.19.0" defer></script>
+</head>
+<body>
+  <main id="panel" aria-labelledby="title">
+    <header>
+      <div class="glyph" aria-hidden="true"></div>
+      <div>
+        <h1 id="title">Kept markers</h1>
+        <p id="area" class="sub">Workshop Plus</p>
+      </div>
+    </header>
+
+    <section aria-labelledby="listHeading">
+      <div class="row">
+        <h2 id="listHeading">In this game <span id="count"></span></h2>
+        <input id="filter" type="search" placeholder="Filter" autocomplete="off" spellcheck="false" aria-label="Filter markers">
+      </div>
+      <ul id="markers" class="markers scroll" role="listbox" aria-labelledby="listHeading"></ul>
+    </section>
+
+    <div id="confirm" class="confirm" role="alertdialog" aria-labelledby="confirmText" hidden>
+      <p id="confirmText"></p>
+      <span class="buttons">
+        <button id="confirmNo" type="button">Cancel</button>
+        <button id="confirmYes" type="button" class="danger">Delete</button>
+      </span>
+    </div>
+
+    <p id="status" role="status"></p>
+
+    <footer>
+      <span class="keys"><kbd>↑</kbd><kbd>↓</kbd> select <kbd>Del</kbd> delete <kbd>Esc</kbd> close <span id="build" class="build"></span></span>
+      <span class="buttons">
+        <button id="refresh" type="button">Refresh</button>
+        <button id="close" type="button">Close</button>
+        <button id="delete" type="button" class="danger" disabled>Delete</button>
+      </span>
+    </footer>
+  </main>
+</body>
+</html>

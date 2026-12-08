@@ -33,7 +33,7 @@ namespace WSA::Scanner
 		using Marker = Markers::Marker;
 
 		// Whether a marker stays when workshop mode ends on it: the player's choice (the marker button, or
-		// Delete in OSF Settings' list); else one kept before stays; else iRemoveMarkers (0 none removed,
+		// Delete in the kept markers menu); else one kept before stays; else iRemoveMarkers (0 none removed,
 		// 1 decoration markers, 2 all).
 		bool Keeps(const Marker& a_marker)
 		{
@@ -456,7 +456,7 @@ namespace WSA::Scanner
 	{
 		a_marker.keep = false;
 		if (&a_marker == g_inUseMarker) {
-			REX::INFO("Workshop {:08X}: removed on leaving (deleted in OSF Settings' list)", g_inUse);
+			REX::INFO("Workshop {:08X}: removed on leaving (deleted in the kept markers menu)", g_inUse);
 		}
 	}
 

@@ -49,10 +49,6 @@ namespace WSA
 		std::string refusalWarningText{ "The game refuses an outpost here ({}). This marker stays when you leave workshop mode." };
 		std::string landingZoneWarning{ "An outpost here can disturb this place's landing zone." };
 
-		// The markers the plugin kept, listed in OSF Settings (a Kept markers section on its page), where
-		// each can be deleted (MarkerList).
-		bool markerList{ true };
-
 		// [Scanner]
 		// A Decorate button on the hand scanner, next to the outpost button, with this label.
 		bool        decorateButton{ true };

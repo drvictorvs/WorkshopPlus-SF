@@ -4,7 +4,7 @@
 #include "GameIDs.h"
 #include "History.h"
 #include "MarkerButton.h"
-#include "MarkerList.h"
+#include "MarkerMenu.h"
 #include "OSF.h"
 #include "Scanner.h"
 #include "ScannerButton.h"
@@ -31,7 +31,7 @@ namespace WSA::MenuTick
 			if (g_scanner) {
 				Scanner::Update();
 				MarkerButton::Update();
-				MarkerList::Update();
+				MarkerMenu::Update();
 			}
 			if (g_doorHold) {
 				DoorHold::Update();

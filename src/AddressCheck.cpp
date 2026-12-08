@@ -156,7 +156,7 @@ namespace WSA::Address
 				{ RE::ID::BSTEventSource::Notify.id(), "BSTEventSource::Notify" },
 				{ RE::ID::BSScaleformManager::Singleton.id(), "BSScaleformManager singleton" },
 				{ RE::ID::BSScaleformManager::Translate.id(), "BSScaleformManager translate" },
-				// The menus' movies (MenuButton) and the settings menu's state (MarkerList).
+				// The menus' movies (MenuButton).
 				{ RE::ID::UI::Singleton.id(), "UI singleton" },
 				{ RE::ID::UI::IsMenuOpen.id(), "UI::IsMenuOpen" },
 				{ RE::ID::BSStringPool::GetEntry.id(), "BSStringPool::GetEntry" },

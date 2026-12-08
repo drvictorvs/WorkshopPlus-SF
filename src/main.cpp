@@ -1,6 +1,6 @@
 #include "AddressCheck.h"
 #include "History.h"
-#include "MarkerList.h"
+#include "MarkerMenu.h"
 #include "Markers.h"
 #include "MenuTick.h"
 #include "OSF.h"
@@ -11,6 +11,7 @@
 namespace
 {
 	bool g_active = false;
+	bool g_menuTick = false;  // the per-frame update runs (the kept markers menu is answered there)
 
 	void OnMessage(SFSE::MessagingInterface::Message* a_msg)
 	{
@@ -23,7 +24,18 @@ namespace
 			// point that doesn't depend on load order. Also delivers any queued Mod Issues.
 			WSA::OSF::Connect();
 			if (g_active) {
-				WSA::MarkerList::Connect();
+				WSA::MarkerMenu::RegisterHotkey();
+			}
+			break;
+		case SFSE::MessagingInterface::kPostPostLoad:
+			// OSF UI's C++ interface is acquired after kPostPostLoad's start (its own docs).
+			if (g_active) {
+				if (g_menuTick) {
+					WSA::MarkerMenu::Connect();
+				} else {
+					REX::WARN("No kept markers menu: the per-frame update isn't installed");
+				}
+				WSA::MarkerMenu::RegisterHotkey();  // nothing once registered
 			}
 			break;
 		case SFSE::MessagingInterface::kPostDataLoad:
@@ -32,6 +44,7 @@ namespace
 			}
 			// Values OSF Settings had ready only after kPostLoad.
 			WSA::OSF::ApplyChanges();
+			WSA::MarkerMenu::RegisterHotkey();  // nothing once registered
 			WSA::Scanner::CheckTemplate();
 			REX::INFO("Ready");
 			break;
@@ -71,8 +84,8 @@ SFSE_PLUGIN_LOAD(const SFSE::LoadInterface* a_sfse)
 		settings.openDoorLabel, settings.releaseUnmoved);
 	REX::INFO("  outposts {}; ships {}; homes {}", WSA::Settings::Describe(settings.outpost), WSA::Settings::Describe(settings.ship),
 		WSA::Settings::Describe(settings.home));
-	REX::INFO("Markers: button {} (key {:#04X}, \"{}\" / \"{}\"), refusal warning {}, list in OSF Settings {}", settings.markerButton,
-		settings.markerKey, settings.markerKeepLabel, settings.markerRemoveLabel, settings.refusalWarning, settings.markerList);
+	REX::INFO("Markers: button {} (key {:#04X}, \"{}\" / \"{}\"), refusal warning {}", settings.markerButton, settings.markerKey,
+		settings.markerKeepLabel, settings.markerRemoveLabel, settings.refusalWarning);
 
 	// Check every Address Library ID up front, so a missing one leaves the game untouched instead of
 	// ending it; then check the calls before patching them.
@@ -89,6 +102,7 @@ SFSE_PLUGIN_LOAD(const SFSE::LoadInterface* a_sfse)
 		const bool selection = WSA::Selection::Install();
 		const bool history = WSA::History::Install();
 		const bool menus = WSA::MenuTick::Install(scanner, selection, true, history);
+		g_menuTick = menus && scanner;
 		g_active = scanner || selection;
 		if (!g_active) {
 			ReportInactive("The game's code isn't what this version expects.", kUpdate);

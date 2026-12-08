@@ -1,0 +1,13 @@
+{
+  "manifestVersion": 1,
+  "title": "Kept markers",
+  "description": "The markers Workshop Plus placed and kept in the game you have loaded. Delete the ones you no longer want.",
+  "entry": "index.html",
+  "kind": "menu",
+  "launcher": { "modTitle": "Workshop Plus" },
+  "width": 1600,
+  "height": 900,
+  "transparent": true,
+  "capturesInput": true,
+  "pausesGame": true
+}

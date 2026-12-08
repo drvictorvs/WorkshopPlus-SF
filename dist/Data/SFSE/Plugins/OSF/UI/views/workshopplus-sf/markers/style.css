@@ -1,0 +1,103 @@
+:root {
+  color-scheme: dark;
+  --ink: #eef2f4;
+  --muted: #9aa8b2;
+  --dim: #5d6b75;
+  --panel: rgba(10, 16, 22, 0.88);
+  --line: rgba(238, 242, 244, 0.16);
+  --row: rgba(238, 242, 244, 0.04);
+  --hover: rgba(238, 242, 244, 0.10);
+  --accent: #dfa63d;
+  --danger: #c8503a;
+  --danger-hover: #e0664d;
+  font: 15px/1.4 "Segoe UI", system-ui, sans-serif;
+}
+
+html, body { margin: 0; height: 100%; background: transparent; color: var(--ink); }
+body { display: grid; place-items: center; }
+
+main {
+  box-sizing: border-box;
+  width: min(760px, 92vw);
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px 28px 20px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--accent);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+}
+
+header { display: flex; align-items: center; gap: 16px; }
+.glyph {
+  width: 36px; height: 36px; flex: none; box-sizing: border-box;
+  border: 2px solid var(--accent); transform: rotate(45deg) scale(0.8);
+  background: radial-gradient(circle, rgba(223, 166, 61, 0.6) 0 20%, transparent 22%);
+}
+h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; }
+.sub { margin: 2px 0 0; color: var(--muted); }
+
+h2 {
+  margin: 0 0 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.16em;
+  text-transform: uppercase; color: var(--muted);
+}
+#count { color: var(--dim); letter-spacing: 0.04em; }
+section { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.row { display: flex; align-items: end; justify-content: space-between; gap: 16px; }
+
+input[type="search"] {
+  width: 220px; margin-bottom: 8px; padding: 6px 10px;
+  color: var(--ink); background: var(--row); border: 1px solid var(--line); border-radius: 2px; font: inherit;
+}
+input[type="search"]:focus { outline: 1px solid var(--accent); }
+
+.markers { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.scroll { overflow-y: auto; min-height: 120px; max-height: 52vh; }
+.markers li {
+  display: grid; grid-template-columns: 1fr auto; column-gap: 16px;
+  padding: 10px 12px; border-bottom: 1px solid var(--line); background: var(--row); cursor: pointer;
+}
+.markers li:hover { background: var(--hover); }
+.markers li[aria-selected="true"] { background: var(--ink); color: #0b1117; }
+.markers li[aria-selected="true"] .note,
+.markers li[aria-selected="true"] .dist { color: #34424c; }
+.markers li.beacon .name::after {
+  content: "OUTPOST"; margin-left: 10px; padding: 0 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.12em;
+  color: var(--accent); border: 1px solid var(--accent); border-radius: 2px; vertical-align: 2px;
+}
+.markers li.leaving .name { text-decoration: line-through; }
+.name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dist { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+.note { grid-column: 1 / -1; color: var(--muted); font-size: 13px; }
+.empty { padding: 14px 12px; color: var(--dim); border-bottom: 1px solid var(--line); cursor: default; }
+
+.confirm {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 12px 14px; border: 1px solid var(--danger); background: rgba(200, 80, 58, 0.12);
+}
+.confirm[hidden] { display: none; }
+.confirm p { margin: 0; }
+
+#status { margin: 0; min-height: 1.4em; color: var(--muted); }
+#status.error { color: #ff8f7a; }
+
+footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.keys { color: var(--dim); font-size: 13px; }
+kbd {
+  display: inline-block; min-width: 1.2em; margin: 0 2px; padding: 0 5px; text-align: center;
+  border: 1px solid var(--line); border-radius: 2px; font-family: inherit; font-size: 12px; line-height: 1.6; color: var(--muted);
+}
+.buttons { display: flex; gap: 8px; flex: none; }
+button {
+  padding: 8px 18px; font: inherit; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 2px; cursor: pointer;
+}
+button:hover:not(:disabled) { background: var(--hover); }
+button:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+button.danger { color: #fff; background: var(--danger); border-color: var(--danger); }
+button.danger:hover:not(:disabled) { background: var(--danger-hover); }
+button:disabled { opacity: 0.4; cursor: default; }
+
+.build { margin-left: 1.2em; opacity: 0.45; font-size: 0.85em; }
