@@ -460,6 +460,28 @@ namespace WSA::Engine
 		return worldSpace ? worldSpace : cell;
 	}
 
+	std::vector<RE::TESObjectREFR*> WorkshopsInCell(void* a_cell)
+	{
+		std::vector<RE::TESObjectREFR*> found;
+		// The cell's loaded references and their lock, as OSF's CommonLibSF fork lays them out (re-anchored
+		// on 1.16.244 against the engine's own walker: array at +0x80, lock at +0x118); the read lock is
+		// the one More Informative Console uses.
+		static const bool available = Address::IsPresent(RE::ID::BSReadWriteLock::LockRead.id()) &&
+		                              Address::IsPresent(RE::ID::BSReadWriteLock::UnlockRead.id());
+		if (!available || !a_cell) {
+			return found;
+		}
+		static_cast<const RE::TESObjectCELL*>(a_cell)->ForEachReference([&](const RE::NiPointer<RE::TESObjectREFR>& a_ref) {
+			auto* const ref = a_ref.get();
+			auto* const base = ref ? BaseObject(ref) : nullptr;
+			if (base && FormType(base) == GameID::FormType::Activator && !IsDeleted(ref) && !IsDisabled(ref) && HasWorkshopKeyword(ref)) {
+				found.push_back(ref);
+			}
+			return found.size() < 64 ? RE::BSContainer::ForEachResult::kContinue : RE::BSContainer::ForEachResult::kStop;
+		});
+		return found;
+	}
+
 	bool InInterior(const RE::TESObjectREFR* a_ref)
 	{
 		auto* const cell = a_ref ? ParentCell(a_ref) : nullptr;

@@ -122,6 +122,10 @@ namespace WSA::Engine
 	// Where a reference is, to compare two: its cell inside, its worldspace outside. Null if unknown.
 	const void* Space(const RE::TESObjectREFR* a_ref);
 
+	// The workshops among a loaded cell's references: activators with the Workshop keyword (what
+	// workshop mode requires), not deleted or disabled. Empty if the cell can't be read (IDs missing).
+	std::vector<RE::TESObjectREFR*> WorkshopsInCell(void* a_cell);
+
 	// Whether its cell is an interior (false if it has none).
 	bool InInterior(const RE::TESObjectREFR* a_ref);
 

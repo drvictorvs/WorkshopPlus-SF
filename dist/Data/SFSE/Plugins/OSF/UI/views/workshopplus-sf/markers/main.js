@@ -5,7 +5,7 @@
 //   "delete" { id }    -> { ok, later (removed when workshop mode ends), message }
 // The list comes nearest first. "close" is OSF UI's own endpoint and closes this view.
 
-const PAGE_VERSION = "0.19.1";
+const PAGE_VERSION = "0.19.2";
 
 const $ = (id) => document.getElementById(id);
 const list = $("markers");
@@ -198,7 +198,9 @@ async function scan(keepStatus) {
   markers = reply && Array.isArray(reply.markers) ? reply.markers : [];
   $("area").textContent = reply && reply.area ? "You are in " + reply.area : "Workshop Plus";
   render();
-  if (reply && reply.version && reply.version !== PAGE_VERSION) {
+  // Patch releases don't change what the page and the DLL exchange: only major.minor must match.
+  const series = (version) => String(version).split(".").slice(0, 2).join(".");
+  if (reply && reply.version && series(reply.version) !== series(PAGE_VERSION)) {
     status("This menu page is build " + PAGE_VERSION + " but WorkshopPlusSF.dll is " + reply.version +
       ". Install matching files; if this stays, delete OSF UI's views cache.", "error");
   } else if (!keepStatus) {

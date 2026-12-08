@@ -241,23 +241,59 @@ namespace WSA::Scanner
 			return g_workshop.get();
 		}
 
-		// The plugin's marker in the interior cell the player is in (kept, or placed earlier in this session
-		// and still there), for when the game's lookup found no workshop: Decorate opens that one again
-		// rather than placing a second marker in the same cell (reported in the Lodge, 0.19.0). A whole
-		// interior is a workshop's buildable area, so workshop mode opens on it from anywhere in the cell.
-		// Outside, a workshop's area is a radius, and the game's lookup finds the markers within it.
-		RE::TESObjectREFR* MarkerHere()
+		// A workshop already in the interior cell the player is in, for when the game's lookup found none:
+		// Decorate opens it rather than placing a marker of the plugin's next to it. Reported in the Lodge
+		// (0.19.0), which has a decorator (one added by a mod) the game's lookup doesn't return. A whole
+		// interior is a workshop's buildable area (unless the workshop has linked collision primitives), so
+		// workshop mode opens on it from anywhere in the cell. In order:
+		//   1. one placed by the game or a mod (form ID from a plugin file), nearest first: the place's own;
+		//   2. the plugin's marker there (kept, or placed earlier in this session and still there);
+		//   3. any other made in play (a created reference: a marker left by a version before 0.18.0).
+		// Never one in a ship: there, the game's lookup gives the ship's workshop, or the plugin places its
+		// own as before. Outside, a workshop's area is a radius, and the game's lookup finds those in range.
+		struct Here
+		{
+			RE::TESObjectREFR* ref{ nullptr };
+			const char*        what{ "" };
+		};
+
+		std::optional<Here> WorkshopHere()
 		{
 			auto* const player = Engine::GetPlayer();
 			auto* const cell = player ? Engine::ParentCell(player) : nullptr;
 			if (!cell || !Engine::IsInterior(cell)) {
-				return nullptr;
+				return std::nullopt;
 			}
-			const auto here = Markers::InCell(cell);
-			if (!here || !Engine::HasWorkshopKeyword(here->ref)) {
-				return nullptr;
+			const auto at = Engine::Position(player);
+			RE::TESObjectREFR* placed = nullptr;
+			RE::TESObjectREFR* created = nullptr;
+			float              placedDistance = 0.0F;
+			float              createdDistance = 0.0F;
+			for (auto* const ref : Engine::WorkshopsInCell(cell)) {
+				if (Markers::Find(ref) || Engine::InShip(ref)) {
+					continue;
+				}
+				const float distance = Engine::Distance(at, Engine::Position(ref));
+				if (Engine::FormID(ref) < 0xFF000000) {
+					if (!placed || distance < placedDistance) {
+						placed = ref;
+						placedDistance = distance;
+					}
+				} else if (!created || distance < createdDistance) {
+					created = ref;
+					createdDistance = distance;
+				}
 			}
-			return here->ref;
+			if (placed) {
+				return Here{ placed, "the place's own workshop" };
+			}
+			if (const auto kept = Markers::InCell(cell); kept && Engine::HasWorkshopKeyword(kept->ref)) {
+				return Here{ kept->ref, "the plugin's marker" };
+			}
+			if (created) {
+				return Here{ created, "a workshop made in play" };
+			}
+			return std::nullopt;
 		}
 
 		// ---- The five call sites ------------------------------------------------------------------
@@ -337,11 +373,13 @@ namespace WSA::Scanner
 			if (!a_workshop) {
 				return result;
 			}
-			if (auto* const here = MarkerHere()) {
-				// One workshop per place: the marker the plugin left in this interior, again.
-				REX::INFO("Scanner: no workshop from the game's lookup; opening the plugin's marker {:08X} already in this cell ({})",
-					Engine::FormID(here), result ? "an outpost may go here" : std::format("the game refuses, status {}", a_status ? *a_status : 0xFF));
-				*a_workshop = here;
+			if (const auto here = WorkshopHere()) {
+				// One workshop per place: the one already in this interior.
+				auto* const base = Engine::BaseObject(here->ref);
+				REX::INFO("Scanner: no workshop from the game's lookup ({}); opening {} already in this cell, {:08X} (base {:08X})",
+					result ? "an outpost may go here" : std::format("the game refuses, status {}", a_status ? *a_status : 0xFF), here->what,
+					Engine::FormID(here->ref), base ? Engine::FormID(base) : 0);
+				*a_workshop = here->ref;
 				if (a_status) {
 					*a_status = 0;
 				}
