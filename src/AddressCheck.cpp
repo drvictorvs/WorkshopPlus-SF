@@ -156,6 +156,12 @@ namespace WSA::Address
 				{ RE::ID::BSTEventSource::Notify.id(), "BSTEventSource::Notify" },
 				{ RE::ID::BSScaleformManager::Singleton.id(), "BSScaleformManager singleton" },
 				{ RE::ID::BSScaleformManager::Translate.id(), "BSScaleformManager translate" },
+				// The menus' movies (MenuButton) and the settings menu's state (MarkerList).
+				{ RE::ID::UI::Singleton.id(), "UI singleton" },
+				{ RE::ID::UI::IsMenuOpen.id(), "UI::IsMenuOpen" },
+				{ RE::ID::BSStringPool::GetEntry.id(), "BSStringPool::GetEntry" },
+				{ RE::ID::BSStringPool::Entry::Release.id(), "BSStringPool::Entry::Release" },
+				{ RE::ID::BSStringPool::BucketTable::GetSingleton.id(), "BSStringPool::BucketTable::GetSingleton" },
 			};
 			bool all = true;
 			for (const auto& need : needs) {

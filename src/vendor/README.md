@@ -6,5 +6,6 @@ Unchanged copies of the [OSF Settings](https://github.com/ozooma10/osf-settings)
 | --- | --- |
 | `OSFSettings.h` | settings 1.0 |
 | `OSFSettings_Diagnostics.h` | diagnostics 1.0 (Mod Issues) |
+| `OSFSettings_Providers.h` | providers 1.0 (runtime settings: the list of kept markers) |
 
 Copy them unchanged when updating. The plugin only uses them if `OSFSettings.dll` is loaded; without it, the plugin reads its INI.

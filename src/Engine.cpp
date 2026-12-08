@@ -1,5 +1,6 @@
 #include "Engine.h"
 
+#include "AddressCheck.h"
 #include "GameIDs.h"
 
 // GetAsyncKeyState (user32), imported the way CommonLib imports its Windows functions.
@@ -430,6 +431,47 @@ namespace WSA::Engine
 		using func_t = const char* (*)(RE::TESObjectREFR*);
 		const auto  name = (*reinterpret_cast<func_t**>(a_ref))[kDisplayNameSlot](a_ref);
 		return name ? name : "";
+	}
+
+	std::string LocationName(RE::TESObjectREFR* a_ref)
+	{
+		// Optional: without these IDs the plugin works, with no place names.
+		static const bool available = Address::IsPresent(RE::ID::TESObjectREFR::GetCurrentLocation.id()) &&
+		                              Address::IsPresent(RE::ID::RTDynamicCast.id()) && Address::IsPresent(RE::TESForm::RTTI.id()) &&
+		                              Address::IsPresent(RE::TESFullName::RTTI.id());
+		if (!available || !a_ref) {
+			return {};
+		}
+		auto* const location = a_ref->GetCurrentLocation();
+		if (!location) {
+			return {};
+		}
+		auto* const full = starfield_cast<RE::TESFullName*>(static_cast<RE::TESForm*>(location));
+		const char* const name = full ? full->GetFullName() : nullptr;
+		return name ? std::string(name) : std::string{};
+	}
+
+	const void* Space(const RE::TESObjectREFR* a_ref)
+	{
+		if (!a_ref) {
+			return nullptr;
+		}
+		const auto [cell, worldSpace] = WhereIs(a_ref);
+		return worldSpace ? worldSpace : cell;
+	}
+
+	bool InInterior(const RE::TESObjectREFR* a_ref)
+	{
+		auto* const cell = a_ref ? ParentCell(a_ref) : nullptr;
+		return cell && IsInterior(cell);
+	}
+
+	float Distance(const Vec3& a_a, const Vec3& a_b)
+	{
+		const float dx = a_a.x - a_b.x;
+		const float dy = a_a.y - a_b.y;
+		const float dz = a_a.z - a_b.z;
+		return std::sqrt(dx * dx + dy * dy + dz * dz);
 	}
 
 	void MoveTo(RE::TESObjectREFR* a_ref, const Vec3& a_position, const Vec3& a_angle)

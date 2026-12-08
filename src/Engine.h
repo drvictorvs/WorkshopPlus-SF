@@ -115,6 +115,19 @@ namespace WSA::Engine
 	// The name shown in game (may be empty).
 	std::string DisplayName(RE::TESObjectREFR* a_ref);
 
+	// The name of the location the reference is in (TESObjectREFR::GetCurrentLocation, as More
+	// Informative Console's Location line reads it), or empty.
+	std::string LocationName(RE::TESObjectREFR* a_ref);
+
+	// Where a reference is, to compare two: its cell inside, its worldspace outside. Null if unknown.
+	const void* Space(const RE::TESObjectREFR* a_ref);
+
+	// Whether its cell is an interior (false if it has none).
+	bool InInterior(const RE::TESObjectREFR* a_ref);
+
+	// The distance between two positions, in meters (Starfield's unit).
+	float Distance(const Vec3& a_a, const Vec3& a_b);
+
 	// Moves a reference to a position and angle in the cell or worldspace where it is.
 	void MoveTo(RE::TESObjectREFR* a_ref, const Vec3& a_position, const Vec3& a_angle);
 

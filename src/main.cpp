@@ -1,5 +1,7 @@
 #include "AddressCheck.h"
 #include "History.h"
+#include "MarkerList.h"
+#include "Markers.h"
 #include "MenuTick.h"
 #include "OSF.h"
 #include "Scanner.h"
@@ -20,6 +22,9 @@ namespace
 			// OSF Settings starts its services during its own plugin load; kPostLoad is the earliest
 			// point that doesn't depend on load order. Also delivers any queued Mod Issues.
 			WSA::OSF::Connect();
+			if (g_active) {
+				WSA::MarkerList::Connect();
+			}
 			break;
 		case SFSE::MessagingInterface::kPostDataLoad:
 			if (!g_active) {
@@ -66,8 +71,8 @@ SFSE_PLUGIN_LOAD(const SFSE::LoadInterface* a_sfse)
 		settings.openDoorLabel, settings.releaseUnmoved);
 	REX::INFO("  outposts {}; ships {}; homes {}", WSA::Settings::Describe(settings.outpost), WSA::Settings::Describe(settings.ship),
 		WSA::Settings::Describe(settings.home));
-	REX::INFO("Markers: button {} (key {:#04X}, \"{}\" / \"{}\"), refusal warning {}", settings.markerButton, settings.markerKey,
-		settings.markerKeepLabel, settings.markerRemoveLabel, settings.refusalWarning);
+	REX::INFO("Markers: button {} (key {:#04X}, \"{}\" / \"{}\"), refusal warning {}, list in OSF Settings {}", settings.markerButton,
+		settings.markerKey, settings.markerKeepLabel, settings.markerRemoveLabel, settings.refusalWarning, settings.markerList);
 
 	// Check every Address Library ID up front, so a missing one leaves the game untouched instead of
 	// ending it; then check the calls before patching them.
@@ -110,6 +115,9 @@ SFSE_PLUGIN_LOAD(const SFSE::LoadInterface* a_sfse)
 	}
 	if (!g_active) {
 		REX::ERROR("The plugin stays inactive");
+	} else {
+		// The markers kept in earlier sessions (Markers.txt).
+		WSA::Markers::Load();
 	}
 
 	const auto* messaging = SFSE::GetMessagingInterface();

@@ -138,6 +138,7 @@ namespace WSA
 			{ "Markers", "bRefusalWarning", Kind::Bool, &refusalWarning },
 			{ "Markers", "sRefusalWarningText", Kind::String, &refusalWarningText },
 			{ "Markers", "sLandingZoneWarning", Kind::String, &landingZoneWarning },
+			{ "Markers", "bMarkerList", Kind::Bool, &markerList },
 			{ "Scanner", "bDecorateButton", Kind::Bool, &decorateButton },
 			{ "Scanner", "sDecorateLabel", Kind::String, &decorateLabel },
 			{ "Scanner", "iDecorateButtonKey", Kind::Number, &decorateButtonKey },

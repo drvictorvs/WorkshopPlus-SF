@@ -1,5 +1,10 @@
 #pragma once
 
+namespace WSA::Markers
+{
+	struct Marker;
+}
+
 // The hand scanner's outpost button, extended. Alone, it does what the game does (an outpost where one
 // may go, else the workshop there, else the game's refusal), except that a workshop the plugin placed
 // never stops a new outpost. With the decorate key held, where the game has no workshop to open, the
@@ -12,23 +17,33 @@ namespace WSA::Scanner
 	bool Install();
 
 	// Once per frame: when workshop mode ends on a workshop the plugin placed, removes that workshop
-	// unless it stays (iRemoveMarkers, or the player's choice: ToggleKeep). What was built there stays.
-	// Where the game refused an outpost, warns when workshop mode starts on a marker that stays.
+	// unless it stays (iRemoveMarkers, or the player's choice: ToggleKeep); one that stays is remembered
+	// (Markers). What was built there stays. Where the game refused an outpost, warns when workshop mode
+	// starts on a marker that stays.
 	void Update();
 
-	// While workshop mode is on a marker the plugin placed in this session: whether it stays when
-	// workshop mode ends. None otherwise.
+	// While workshop mode is on a marker the plugin placed (in this session, or kept in an earlier one):
+	// whether it stays when workshop mode ends. None otherwise.
 	std::optional<bool> MarkerKept();
 
 	// Switches the marker in use between staying and being removed, and says so (with the refusal
 	// warning when it now stays where the game refused an outpost).
 	void ToggleKeep();
 
+	// The marker is removed when workshop mode ends on it (OSF Settings' list, for the marker in use).
+	void RemoveOnLeaving(Markers::Marker& a_marker);
+
+	// Whether workshop mode is on this marker now.
+	bool InUse(const Markers::Marker& a_marker);
+
+	// The game's reason for a refusal status, in short ("restricted area").
+	std::string_view RefusalReason(std::uint8_t a_status);
+
 	// Whether a workshop is a ship's own decoration workshop: in a ship, or a ship decoration marker the
-	// plugin didn't place in this session.
+	// plugin didn't place (in this session, or kept in an earlier one).
 	bool IsShipWorkshop(RE::TESObjectREFR* a_workshop);
 
-	// Whether a workshop is one the plugin placed in this game session (to decorate).
+	// Whether a workshop is one the plugin placed (to decorate), in this session or kept in an earlier one.
 	bool IsPlacedWorkshop(RE::TESObjectREFR* a_workshop);
 
 	// The next outpost request from the scanner is for decorating, as with the decorate key held (the

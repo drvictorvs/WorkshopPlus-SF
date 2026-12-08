@@ -342,6 +342,7 @@ namespace WSA::GameID
 		inline constexpr std::uint8_t Ingestible = 0x36;
 		inline constexpr std::uint8_t Terminal = 0x3E;
 		inline constexpr std::uint8_t GenericBaseForm = 0x41;
+		inline constexpr std::uint8_t Reference = 0x4A;  // TESObjectREFR (0x4B: actors)
 	}
 	inline constexpr std::uint8_t kFormTypeActivator = FormType::Activator;
 }

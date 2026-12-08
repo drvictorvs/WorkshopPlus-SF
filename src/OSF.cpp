@@ -221,6 +221,7 @@ namespace WSA::OSF
 			ReadBool("refusalWarning", s.refusalWarning);
 			ReadString("refusalWarningText", s.refusalWarningText);
 			ReadString("landingZoneWarning", s.landingZoneWarning);
+			ReadBool("markerList", s.markerList);
 
 			// [Scanner]
 			ReadBool("decorateButton", s.decorateButton);
@@ -261,8 +262,8 @@ namespace WSA::OSF
 			REX::INFO("Selection from OSF Settings: any object {}, refusal message \"{}\", hold to open {} ({:.2f} s, key {:#04X}, \"{}\"), release unmoved {}",
 				s.selectAnyObject, s.lockedMessage, s.holdToOpenDoor, s.openDoorHoldTime, s.openDoorHoldKey, s.openDoorLabel, s.releaseUnmoved);
 			REX::INFO("  outposts {}; ships {}; homes {}", Settings::Describe(s.outpost), Settings::Describe(s.ship), Settings::Describe(s.home));
-			REX::INFO("Markers from OSF Settings: button {} (key {:#04X}, \"{}\" / \"{}\"), refusal warning {}",
-				s.markerButton, s.markerKey, s.markerKeepLabel, s.markerRemoveLabel, s.refusalWarning);
+			REX::INFO("Markers from OSF Settings: button {} (key {:#04X}, \"{}\" / \"{}\"), refusal warning {}, list {}",
+				s.markerButton, s.markerKey, s.markerKeepLabel, s.markerRemoveLabel, s.refusalWarning, s.markerList);
 		}
 
 		// Runs on an SFSE task, without a main-thread guarantee: only flag the change here.

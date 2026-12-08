@@ -31,10 +31,10 @@ namespace WSA
 		// player can change it for the marker in use with the marker button below.
 		std::uint32_t removeMarkers{ 1 };
 
-		// [Markers] A button on the workshop menu while workshop mode is on a marker the plugin placed in
-		// this session: switches between keeping it and removing it when you leave (its key: a Windows
-		// virtual-key code, 0x4B = K; 0 = click only). Each label says what happens on leaving; each
-		// message is shown when you switch to it.
+		// [Markers] A button on the workshop menu while workshop mode is on a marker the plugin placed (in
+		// this session, or kept in an earlier one): switches between keeping it and removing it when you
+		// leave (its key: a Windows virtual-key code, 0x4B = K; 0 = click only). Each label says what
+		// happens on leaving; each message is shown when you switch to it.
 		bool          markerButton{ true };
 		std::uint32_t markerKey{ 0x4B };
 		std::string   markerKeepLabel{ "MARKER: KEEP" };
@@ -48,6 +48,10 @@ namespace WSA
 		bool        refusalWarning{ true };
 		std::string refusalWarningText{ "The game refuses an outpost here ({}). This marker stays when you leave workshop mode." };
 		std::string landingZoneWarning{ "An outpost here can disturb this place's landing zone." };
+
+		// The markers the plugin kept, listed in OSF Settings (a Kept markers section on its page), where
+		// each can be deleted (MarkerList).
+		bool markerList{ true };
 
 		// [Scanner]
 		// A Decorate button on the hand scanner, next to the outpost button, with this label.

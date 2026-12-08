@@ -2,6 +2,7 @@
 
 #include "Engine.h"
 #include "GameIDs.h"
+#include "Markers.h"
 #include "Settings.h"
 
 namespace WSA::Scanner
@@ -29,56 +30,55 @@ namespace WSA::Scanner
 			return at && std::chrono::steady_clock::now() - *at < std::chrono::seconds(2);
 		}
 
-		// A workshop the plugin placed in this game session, by form ID.
-		struct Placed
-		{
-			bool                beacon{ false };   // made from the outpost beacon: it is an outpost
-			std::uint8_t        refused{ 0 };      // the game's refusal where it was placed (0: none)
-			std::optional<bool> keep;              // the player's choice (the marker button), else the setting's
-			bool                announced{ false };  // workshop mode has been on it
-		};
-		std::unordered_map<std::uint32_t, Placed> g_placed;
+		using Marker = Markers::Marker;
 
-		// Whether a marker stays when workshop mode ends on it: the player's choice, else iRemoveMarkers
-		// (0 none removed, 1 decoration markers, 2 all).
-		bool Keeps(const Placed& a_placed)
+		// Whether a marker stays when workshop mode ends on it: the player's choice (the marker button, or
+		// Delete in OSF Settings' list); else one kept before stays; else iRemoveMarkers (0 none removed,
+		// 1 decoration markers, 2 all).
+		bool Keeps(const Marker& a_marker)
 		{
-			if (a_placed.keep) {
-				return *a_placed.keep;
+			if (a_marker.keep) {
+				return *a_marker.keep;
+			}
+			if (a_marker.recorded) {
+				return true;
 			}
 			const auto mode = std::min<std::uint32_t>(Settings::Get().removeMarkers, 2);
-			return mode == 0 || (mode == 1 && a_placed.beacon);
+			return mode == 0 || (mode == 1 && a_marker.beacon);
 		}
+	}
 
-		// The game's reason for a refusal status, in short (the scanner's own messages are longer).
-		std::string_view RefusalReason(std::uint8_t a_status)
-		{
-			switch (a_status) {
-			case 1:
-				return "restricted area";
-			case 2:
-				return "skill required";
-			case 3:
-				return "outpost limit reached";
-			case 4:
-				return "location not allowed";
-			case GameID::kStatusInVehicle:
-				return "in a vehicle";
-			default:
-				return "unknown reason";
-			}
+	// The game's reason for a refusal status, in short (the scanner's own messages are longer).
+	std::string_view RefusalReason(std::uint8_t a_status)
+	{
+		switch (a_status) {
+		case 1:
+			return "restricted area";
+		case 2:
+			return "skill required";
+		case 3:
+			return "outpost limit reached";
+		case 4:
+			return "location not allowed";
+		case GameID::kStatusInVehicle:
+			return "in a vehicle";
+		default:
+			return "unknown reason";
 		}
+	}
 
+	namespace
+	{
 		// The warning for keeping a marker where the game refused an outpost: the reason, and for a
 		// beacon refused for its place (restricted area, location), the landing zone.
-		std::string RefusalWarning(const Placed& a_placed)
+		std::string RefusalWarning(const Marker& a_marker)
 		{
 			const auto& s = Settings::Get();
 			auto        text = s.refusalWarningText;
 			if (const auto at = text.find("{}"); at != std::string::npos) {
-				text.replace(at, 2, RefusalReason(a_placed.refused));
+				text.replace(at, 2, RefusalReason(a_marker.refused));
 			}
-			if (a_placed.beacon && (a_placed.refused == 1 || a_placed.refused == 4) && !s.landingZoneWarning.empty()) {
+			if (a_marker.beacon && (a_marker.refused == 1 || a_marker.refused == 4) && !s.landingZoneWarning.empty()) {
 				if (!text.empty()) {
 					text += ' ';
 				}
@@ -128,8 +128,9 @@ namespace WSA::Scanner
 		Scanner::OutpostButtonState g_button;
 
 		// The plugin's workshop in use in workshop mode, removed when workshop mode ends on it (unless
-		// it stays).
+		// it stays), and its entry in Markers.
 		std::uint32_t g_inUse{ 0 };
+		Marker*       g_inUseMarker{ nullptr };
 
 		bool Debug() { return Settings::Get().debugLog; }
 
@@ -157,12 +158,12 @@ namespace WSA::Scanner
 			       Engine::BaseObject(a_ref) == base;
 		}
 
-		// A workshop the plugin placed in this game session. Only these are ever removed: a ship's own
-		// decoration workshop has the same base, and the game's ship test (119881) doesn't always see a
-		// ship's interior.
+		// A workshop the plugin placed: in this game session, or kept in an earlier one (Markers.txt), the
+		// same form ID, base and place. Only these are ever removed: a ship's own decoration workshop has
+		// the same base, and the game's ship test (119881) doesn't always see a ship's interior.
 		bool IsPluginWorkshop(RE::TESObjectREFR* a_ref)
 		{
-			return a_ref && g_placed.contains(Engine::FormID(a_ref));
+			return Markers::Find(a_ref) != nullptr;
 		}
 
 		// Whether the game would let the player place an outpost here, leaving workshops aside.
@@ -227,14 +228,15 @@ namespace WSA::Scanner
 				return nullptr;
 			}
 			const auto p = Engine::Position(ref.get());
-			const Placed placed{ Engine::FormID(base) == GameID::kOutpostBeaconActivator, a_refused };
-			REX::INFO("Placed a workshop {:08X} (from {:08X}) at the player ({:.1f}, {:.1f}, {:.1f}), {}; {}; {} on leaving",
+			const auto& marker = Markers::Add(ref.get(), Engine::FormID(base) == GameID::kOutpostBeaconActivator, a_refused,
+				Engine::LocationName(player));
+			REX::INFO("Placed a workshop {:08X} (from {:08X}) at the player ({:.1f}, {:.1f}, {:.1f}), {}, in {}; {}; {} on leaving",
 				Engine::FormID(ref.get()), Engine::FormID(base), p.x, p.y, p.z,
 				Engine::IsInterior(Engine::ParentCell(ref.get())) ? "interior" : "exterior",
+				marker.place.empty() ? "an unnamed location" : marker.place,
 				a_refused ? std::format("the game refused an outpost here (status {}, {})", a_refused, RefusalReason(a_refused)) :
 							std::string("an outpost may go here"),
-				Keeps(placed) ? "kept" : "removed");
-			g_placed.insert_or_assign(Engine::FormID(ref.get()), placed);
+				Keeps(marker) ? "kept" : "removed");
 			g_workshop = std::move(ref);
 			return g_workshop.get();
 		}
@@ -385,70 +387,80 @@ namespace WSA::Scanner
 		Autosave(current, currentID);
 		if (g_inUse && g_inUse != currentID) {
 			// Workshop mode ended (or moved to another workshop): the plugin's workshop goes, unless it
-			// stays (iRemoveMarkers, or the player's choice).
-			const auto it = g_placed.find(g_inUse);
-			if (it != g_placed.end() && Keeps(it->second)) {
+			// stays (iRemoveMarkers, or the player's choice). One that stays is remembered (Markers.txt).
+			auto* const form = Engine::LookupForm(g_inUse);
+			auto* const workshop = form && Engine::FormType(form) == GameID::FormType::Reference ? reinterpret_cast<RE::TESObjectREFR*>(form) : nullptr;
+			if (g_inUseMarker && Keeps(*g_inUseMarker)) {
 				REX::INFO("Kept workshop {:08X}: workshop mode ended", g_inUse);
+				Markers::Keep(*g_inUseMarker, workshop && !Engine::IsDeleted(workshop) ? workshop : nullptr);
 			} else {
-				auto* const workshop = reinterpret_cast<RE::TESObjectREFR*>(Engine::LookupForm(g_inUse));
 				if (workshop && !Engine::IsDeleted(workshop)) {
 					Engine::Remove(workshop);
 					REX::INFO("Removed workshop {:08X}: workshop mode ended", g_inUse);
+				}
+				if (g_inUseMarker) {
+					Markers::Forget(*g_inUseMarker);
 				}
 			}
 			if (g_workshop && Engine::FormID(g_workshop.get()) == g_inUse) {
 				g_workshop = {};
 			}
 			g_inUse = 0;
+			g_inUseMarker = nullptr;
 		}
-		if (!g_inUse && current && IsPluginWorkshop(current)) {
-			g_inUse = currentID;
-			auto& placed = g_placed[currentID];
-			const bool keeps = Keeps(placed);
-			if (Debug()) {
-				REX::INFO("Workshop mode on the plugin's workshop {:08X} ({} on leaving)", currentID, keeps ? "kept" : "removed");
-			}
-			// The first time on a marker that stays where the game refused an outpost: say why it did.
-			if (!std::exchange(placed.announced, true) && keeps && placed.refused && s.refusalWarning) {
-				Show(RefusalWarning(placed));
+		if (!g_inUse && current) {
+			if (auto* const marker = Markers::Find(current)) {
+				g_inUse = currentID;
+				g_inUseMarker = marker;
+				const bool keeps = Keeps(*marker);
+				if (Debug()) {
+					REX::INFO("Workshop mode on the plugin's workshop {:08X} ({}{} on leaving)", currentID,
+						marker->recorded ? "kept in an earlier session; " : "", keeps ? "kept" : "removed");
+				}
+				// The first time on a marker that stays where the game refused an outpost: say why it did.
+				if (!std::exchange(marker->announced, true) && keeps && marker->refused && s.refusalWarning) {
+					Show(RefusalWarning(*marker));
+				}
 			}
 		}
 	}
 
 	std::optional<bool> MarkerKept()
 	{
-		if (!g_inUse) {
+		if (!g_inUse || !g_inUseMarker) {
 			return std::nullopt;
 		}
-		const auto it = g_placed.find(g_inUse);
-		if (it == g_placed.end()) {
-			return std::nullopt;
-		}
-		return Keeps(it->second);
+		return Keeps(*g_inUseMarker);
 	}
 
 	void ToggleKeep()
 	{
-		if (!g_inUse) {
+		if (!g_inUse || !g_inUseMarker) {
 			return;
 		}
-		const auto it = g_placed.find(g_inUse);
-		if (it == g_placed.end()) {
-			return;
-		}
-		auto&      placed = it->second;
-		const bool keep = !Keeps(placed);
-		placed.keep = keep;
+		auto&      marker = *g_inUseMarker;
+		const bool keep = !Keeps(marker);
+		marker.keep = keep;
 		REX::INFO("Workshop {:08X}: {} on leaving (the player's choice)", g_inUse, keep ? "kept" : "removed");
 		const auto& s = Settings::Get();
 		if (!keep) {
 			Show(s.markerRemovedMessage);
-		} else if (placed.refused && s.refusalWarning) {
-			Show(RefusalWarning(placed));
+		} else if (marker.refused && s.refusalWarning) {
+			Show(RefusalWarning(marker));
 		} else {
 			Show(s.markerKeptMessage);
 		}
 	}
+
+	void RemoveOnLeaving(Markers::Marker& a_marker)
+	{
+		a_marker.keep = false;
+		if (&a_marker == g_inUseMarker) {
+			REX::INFO("Workshop {:08X}: removed on leaving (deleted in OSF Settings' list)", g_inUse);
+		}
+	}
+
+	bool InUse(const Markers::Marker& a_marker) { return g_inUse && &a_marker == g_inUseMarker; }
 
 	bool IsShipWorkshop(RE::TESObjectREFR* a_workshop)
 	{
