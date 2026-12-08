@@ -50,6 +50,10 @@ namespace WSA::Markers
 	};
 	std::vector<Live> Kept();
 
+	// The newest of the plugin's markers in an interior cell that is still there (placed in this
+	// session or kept, not removed, deleted or disabled), if any.
+	std::optional<Live> InCell(const void* a_cell);
+
 	// Changes whenever the remembered markers change (kept, forgotten).
 	std::uint64_t Revision();
 

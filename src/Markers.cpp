@@ -209,6 +209,30 @@ namespace WSA::Markers
 		return live;
 	}
 
+	std::optional<Live> InCell(const void* a_cell)
+	{
+		if (!a_cell) {
+			return std::nullopt;
+		}
+		for (auto it = g_markers.rbegin(); it != g_markers.rend(); ++it) {
+			auto& marker = **it;
+			if (marker.removed) {
+				continue;
+			}
+			auto* const form = Engine::LookupForm(marker.formID);
+			if (!form || Engine::FormType(form) != GameID::FormType::Reference) {
+				continue;
+			}
+			auto* const ref = reinterpret_cast<RE::TESObjectREFR*>(form);
+			if (Engine::ParentCell(ref) != a_cell || !Matches(marker, ref) || Engine::IsDeleted(ref) || Engine::IsDisabled(ref) ||
+				Find(ref) != &marker) {
+				continue;
+			}
+			return Live{ &marker, ref };
+		}
+		return std::nullopt;
+	}
+
 	std::uint64_t Revision() { return g_revision; }
 
 	std::string_view KindName(const Marker& a_marker)

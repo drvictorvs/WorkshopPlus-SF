@@ -241,6 +241,25 @@ namespace WSA::Scanner
 			return g_workshop.get();
 		}
 
+		// The plugin's marker in the interior cell the player is in (kept, or placed earlier in this session
+		// and still there), for when the game's lookup found no workshop: Decorate opens that one again
+		// rather than placing a second marker in the same cell (reported in the Lodge, 0.19.0). A whole
+		// interior is a workshop's buildable area, so workshop mode opens on it from anywhere in the cell.
+		// Outside, a workshop's area is a radius, and the game's lookup finds the markers within it.
+		RE::TESObjectREFR* MarkerHere()
+		{
+			auto* const player = Engine::GetPlayer();
+			auto* const cell = player ? Engine::ParentCell(player) : nullptr;
+			if (!cell || !Engine::IsInterior(cell)) {
+				return nullptr;
+			}
+			const auto here = Markers::InCell(cell);
+			if (!here || !Engine::HasWorkshopKeyword(here->ref)) {
+				return nullptr;
+			}
+			return here->ref;
+		}
+
 		// ---- The five call sites ------------------------------------------------------------------
 
 		// The scanner UI asking whether to offer the button: offered wherever the plugin could open its
@@ -317,6 +336,16 @@ namespace WSA::Scanner
 			}
 			if (!a_workshop) {
 				return result;
+			}
+			if (auto* const here = MarkerHere()) {
+				// One workshop per place: the marker the plugin left in this interior, again.
+				REX::INFO("Scanner: no workshop from the game's lookup; opening the plugin's marker {:08X} already in this cell ({})",
+					Engine::FormID(here), result ? "an outpost may go here" : std::format("the game refuses, status {}", a_status ? *a_status : 0xFF));
+				*a_workshop = here;
+				if (a_status) {
+					*a_status = 0;
+				}
+				return true;
 			}
 			auto* const workshop = ProvideWorkshop(result || !a_status ? 0 : *a_status);
 			if (!workshop) {
