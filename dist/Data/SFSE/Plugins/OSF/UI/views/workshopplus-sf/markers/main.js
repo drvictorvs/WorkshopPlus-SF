@@ -5,7 +5,7 @@
 //   "delete" { id }    -> { ok, later (removed when workshop mode ends), message }
 // The list comes nearest first. "close" is OSF UI's own endpoint and closes this view.
 
-const PAGE_VERSION = "0.20.0";
+const PAGE_VERSION = "0.20.1";
 
 const $ = (id) => document.getElementById(id);
 const list = $("markers");

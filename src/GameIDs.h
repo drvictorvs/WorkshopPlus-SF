@@ -241,7 +241,9 @@ namespace WSA::GameID
 	inline constexpr CallSite kActionSinkJump{ REL::ID(96291), 0x4, "workshop menu action event" };
 	inline constexpr std::uint32_t kActionOpen = 0x1000;
 	// "Delete" (R): deletes the menu's selected object, a handle the menu keeps at
-	// [*event] + Offset::MenuSelectedHandle (not necessarily the object you aim at, PickHandle).
+	// [*event] + Offset::MenuSelectedHandle (not necessarily the object you aim at, PickHandle). The
+	// menu takes it (IDs 96261, 96290) from the engine's current item (CurrentItem's handle), with the
+	// pick handle beside it at +0x634, and clears both after the delete.
 	inline constexpr std::uint32_t kActionDelete = 0x10;
 
 	// The main loop's menu update (ID 99438) calls the function that advances the open menus' movies
@@ -252,6 +254,13 @@ namespace WSA::GameID
 
 	// std::uint32_t (global): the handle of the object you aim at in workshop mode.
 	inline constexpr REL::ID PickHandle{ 928943 };
+
+	// The engine's current item (engine data +0x268, a shared pointer to a Workshop item object): set by
+	// the pick (ID 121611) from the item-table entry of the object you aim at (ID 121385), and left as
+	// it was when that object has none. The item's vfunc 8 (+0x40) writes its reference's handle: a
+	// single item's own reference (+0x50, ID 74092), but for a pack-in (PackinWorkshopItem,
+	// DecoratedHabWorkshopItem: +0xE0, ID 74162) the pack-in's reference, not the piece you aim at.
+	inline constexpr REL::ID CurrentItem{ 928929 };
 
 	// The workshop engine's data (the third argument of its state handlers); the workshop in use is at
 	// Offset::EngineWorkshop, null outside workshop mode.

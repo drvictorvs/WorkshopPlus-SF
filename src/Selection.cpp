@@ -417,6 +417,28 @@ namespace WSA::Selection
 				g_openableDoor ? g_openableDoor(ref.get()) : false);
 		}
 
+		// Whether a_handle is the item of the object you aim at: the engine's current item comes from
+		// the aimed-at object when that object is a workshop item (the pick, ID 121611, sets it from its
+		// item-table entry; for an object without one it keeps the previous item, which delete must not
+		// remove).
+		bool ItemOfAimed(RE::TESObjectREFR* a_aimed, std::uint32_t a_handle)
+		{
+			static REL::Relocation<RefTest> isItem{ GameID::IsWorkshopItem };
+			if (!a_aimed || !isItem(a_aimed)) {
+				return false;
+			}
+			static REL::Relocation<void**> current{ GameID::CurrentItem };
+			auto* const item = *current;
+			if (!item) {
+				return false;
+			}
+			using GetHandle = std::uint32_t* (*)(void* a_item, std::uint32_t* a_out);
+			const auto    getHandle = reinterpret_cast<GetHandle>((*reinterpret_cast<std::uintptr_t* const*>(item))[8]);
+			std::uint32_t handle = 0;
+			getHandle(item, &handle);
+			return handle == a_handle;
+		}
+
 		// Set when a hold opened a door: the move the E button sends when released is dropped.
 		std::optional<std::chrono::steady_clock::time_point> g_dropMove;
 
@@ -453,17 +475,25 @@ namespace WSA::Selection
 						History::EditStarting(aimed.get());
 					}
 				}
-				// Delete acts on the menu's selected object, which isn't always the one you aim at (the
-				// actions you see are the aimed-at object's): dropped unless they are the same object.
+				// Delete acts on the menu's selected object, the engine's current item, which isn't always
+				// the one you aim at (the actions you see are the aimed-at object's): dropped unless it is
+				// the aimed-at object, or the item the aimed-at object is part of (a pack-in: most built
+				// decorations, structures and storage, whose item is the pack-in's own reference).
 				if (action == GameID::kActionDelete) {
 					const auto* const owner = *reinterpret_cast<const std::uintptr_t* const*>(a_event);
 					const auto        selectedHandle = owner ? *reinterpret_cast<const std::uint32_t*>(reinterpret_cast<std::uintptr_t>(owner) + GameID::Offset::MenuSelectedHandle) : 0U;
 					const auto        selected = Engine::FromHandle(selectedHandle);
+					const bool        other = selected && (!aimed || selected.get() != aimed.get());
+					const bool        partOf = other && ItemOfAimed(aimed.get(), selectedHandle);
 					const char*       why = nullptr;
-					if (selected && (!aimed || selected.get() != aimed.get())) {
+					if (other && !partOf) {
 						why = "the menu's selected object is not the one you aim at";
 					} else if (selected) {
 						why = LockedReason(selected.get());
+					}
+					if (partOf && !why && Debug()) {
+						REX::INFO("Delete of pack-in {:08X} \"{}\" (aiming at its piece {:08X})", Engine::FormID(selected.get()),
+							Engine::DisplayName(selected.get()), Engine::FormID(aimed.get()));
 					}
 					if (why) {
 						REX::INFO("Refused delete of {}: {}; aiming at {}", selected ? std::format("{:08X} \"{}\"", Engine::FormID(selected.get()), Engine::DisplayName(selected.get())) : "nothing",
