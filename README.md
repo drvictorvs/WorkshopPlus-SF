@@ -124,7 +124,7 @@ The log is at `Documents\My Games\Starfield\SFSE\Logs\WorkshopPlusSF.log`. It re
 
 Each version is built by GitHub Actions (`.github/workflows/build.yml`) and published on the [Releases](https://github.com/drvictorvs/WorkshopPlus-SF/releases) page as a zip holding `Data/SFSE/Plugins`; every push and pull request is built too. The workflow builds against the same CommonLibSF commit as below.
 
-To build it yourself: requires Visual Studio 2022 Build Tools (C++), XMake 3.0+ and Git. CommonLibSF ([OSF's fork](https://github.com/ozooma10/commonlibsf), at commit `4242565`, with its submodules) is expected next to this project, and `xmake.lua` includes it as `../commonlibsf`:
+To build it yourself: requires Visual Studio 2026 Build Tools (C++; releases are built with it), XMake 3.0+ and Git. CommonLibSF ([OSF's fork](https://github.com/ozooma10/commonlibsf), at commit `4242565`, with its submodules) is expected next to this project, and `xmake.lua` includes it as `../commonlibsf`:
 
 ```
 ...\Projects\commonlibsf
