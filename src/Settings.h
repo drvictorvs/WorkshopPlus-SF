@@ -57,10 +57,11 @@ namespace WSA
 		// 0 = none). Its name is added to the label.
 		std::uint32_t decorateButtonKey{ 0x4A };
 
-		// [Selection] (cont.) Objects that moving could crash the game with (ship parts and what they
-		// spawn, and pieces of a pack-in where those aren't allowed) can't be picked. When the plugin
-		// refuses an action (delete of an object you don't aim at), it shows this message (a $ key is
-		// the game's text; empty: none).
+		// [Selection] (cont.) Objects that moving crashed the game with can't be picked unless you
+		// unlock them: a ship's modules and what a module places (unlockShipModules, anywhere), and the
+		// pieces of a pack-in (each place's packInPieces). When the plugin refuses an action (delete of
+		// an object you don't aim at), it shows this message (a $ key is the game's text; empty: none).
+		bool        unlockShipModules{ false };
 		std::string lockedMessage{ "You can't edit this object." };
 
 		// [History]

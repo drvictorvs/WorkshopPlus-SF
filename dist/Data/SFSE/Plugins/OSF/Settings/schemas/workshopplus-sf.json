@@ -277,6 +277,13 @@
         "label": "Release what you didn't move",
         "default": true,
         "hint": "An object you only looked at stops being the workshop's when you look at something else, if it hasn't moved. Off: every object you look at stays the workshop's (and can be stored, or scrapped)."
+      },
+      {
+        "key": "unlockShipModules",
+        "type": "bool",
+        "label": "Unlock ship modules and their built-in objects",
+        "default": false,
+        "hint": "WARNING: editing these crashed the game in testing. Use at your own risk, and save first. When on, a ship's modules (habs, cockpits, landing gear, on a parked ship too) and the objects a module comes with (a hab's walls, netting, screens and built-in furniture) can be picked like other objects, wherever the place's settings allow their kind. In ships, a hab's built-in objects also need Statics and Pieces of pack-ins turned on under Ships. Off: they can't be picked."
       }
     ],
     "Outposts": [
@@ -385,14 +392,14 @@
         "type": "bool",
         "label": "Objects in ships",
         "default": true,
-        "hint": "Objects inside a ship (its own workshop mode, or any workshop that sees the ship's interior) that aren't its workshop items can be picked and moved, of the kinds below. A ship's modules and what they spawn (a hab's walls, netting and built-in screens) are always locked: moving them crashed the game. Turn this off if moving things in ships crashes your game."
+        "hint": "Objects inside a ship (its own workshop mode, or any workshop that sees the ship's interior) that aren't its workshop items can be picked and moved, of the kinds below. A ship's modules and what they come with (a hab's walls, netting, screens and built-in furniture) stay locked unless you unlock them under Selection: moving them crashed the game. Turn this off if moving things in ships crashes your game."
       },
       {
         "key": "shipStatics",
         "type": "bool",
         "label": "Statics (STAT)",
         "default": false,
-        "hint": "WARNING: may crash the game. Statics in ships crashed the game when moved. The ones known to (spawned by a ship part or a pack-in) stay locked whatever this says; the others are untested. Walls, floors, rocks and other architecture are statics too, so aiming at the floor then selects the floor."
+        "hint": "WARNING: may crash the game. Statics in ships crashed the game when moved. The ones known to (placed by a ship's module or a pack-in) also need Unlock ship modules (under Selection) or Pieces of pack-ins; the others are untested. Walls, floors, rocks and other architecture are statics too, so aiming at the floor then selects the floor."
       },
       {
         "key": "shipMovableStatics",
@@ -413,7 +420,7 @@
         "type": "bool",
         "label": "Pieces of pack-ins",
         "default": false,
-        "hint": "WARNING: may crash the game. Editing these in a ship crashed the game every time; those of a ship's own parts stay locked whatever this says. The single objects a pack-in placed (one piece of a clutter set or prefab), rather than the group. Off: they can't be picked."
+        "hint": "WARNING: may crash the game. Editing these in a ship crashed the game every time; those a ship's module placed (a hab's built-in objects) also need Unlock ship modules, under Selection. The single objects a pack-in placed (one piece of a clutter set or prefab), rather than the group. Off: they can't be picked."
       },
       {
         "key": "shipFurniture",

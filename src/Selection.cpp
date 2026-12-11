@@ -166,21 +166,32 @@ namespace WSA::Selection
 			return nullptr;
 		}
 
-		// Why moving an object could crash the game, or null. Such objects are highlighted but locked
-		// (bShowLocked): E on them shows sLockedMessage, and the workshop never starts editing them.
-		const char* CrashRisk(RE::TESObjectREFR* a_ref, RE::TESObjectREFR* a_workshop)
+		// A ship's module or what a module placed, or null: moving these crashed the game. Locked unless
+		// bUnlockShipModules (at the player's own risk).
+		const char* ShipModuleRisk(RE::TESObjectREFR* a_ref)
 		{
 			// Ship parts: moving a ship's modules crashed the game (a parked ship's landing gear).
 			// Modules carry blueprint snap data and most module forms the SpaceshipFromShipModule keyword.
 			if (Engine::HasExtra(a_ref, GameID::kExtraShipBlueprintSnapData) || Engine::HasKeyword(a_ref, GameID::kShipModuleKeyword)) {
 				return "part of a ship";
 			}
-			// What a ship part spawns (a hab's walls, netting, built-in screens): starting an edit of one
-			// crashed the game each time, in the engine's workshop item code as it handled the pack-in the
-			// object came from. Those objects carried blueprint part origin data, and the pack-in extras
-			// below.
+			// What a ship part spawns (a hab's walls, netting, built-in screens and furniture): starting
+			// an edit of one crashed the game each time, in the engine's workshop item code as it handled
+			// the pack-in the object came from. Those objects carried blueprint part origin data, and the
+			// pack-in extras below.
 			if (Engine::HasExtra(a_ref, GameID::kExtraBlueprintPartOrigin)) {
 				return "part of a ship's structure";
+			}
+			return nullptr;
+		}
+
+		// Why moving an object could crash the game, or null when it can't or the player unlocked it.
+		// Such objects can't be picked: E on them shows sLockedMessage, and the workshop never starts
+		// editing them. Every lock has a setting that lifts it.
+		const char* CrashRisk(RE::TESObjectREFR* a_ref, RE::TESObjectREFR* a_workshop)
+		{
+			if (const char* const risk = ShipModuleRisk(a_ref); risk && !Settings::Get().unlockShipModules) {
+				return risk;
 			}
 			// An object a pack-in spawned (one of its group), not the pack-in reference itself, unless
 			// the place's rules allow those (bPackInPieces).
@@ -590,7 +601,10 @@ namespace WSA::Selection
 					REX::INFO("Made {:08X} (base {:08X}, type {:#04X}) an item of workshop {:08X}: {}", Engine::FormID(a_ref),
 						Engine::FormID(base), Engine::FormType(base), Engine::FormID(workshop),
 						accepted ? "selectable" : "still not selectable");
-					if (Debug() && (Engine::InShip(a_ref) || Scanner::IsShipWorkshop(workshop))) {
+					if (const char* const unlocked = ShipModuleRisk(a_ref)) {
+						// Only reached with bUnlockShipModules: in the log for crash reports.
+						REX::INFO("  unlocked by bUnlockShipModules ({}); extra data {}", unlocked, Engine::ExtraTypes(a_ref));
+					} else if (Debug() && (Engine::InShip(a_ref) || Scanner::IsShipWorkshop(workshop))) {
 						REX::INFO("  in a ship; extra data {}", Engine::ExtraTypes(a_ref));
 					}
 					if (s.releaseUnmoved) {
@@ -693,7 +707,9 @@ namespace WSA::Selection
 		auto* const                     owner = Engine::OwningWorkshop(a_ref);
 		auto* const                     standsOn = Engine::LinkedRef(a_ref, GameID::kStackedItemParentKeyword);
 		const auto                      stacked = Engine::LinkedChildren(a_ref, GameID::kStackedItemParentKeyword).size();
-		const char* const               risk = workshop ? CrashRisk(a_ref, workshop) : nullptr;
+		const char* const               lockedRisk = workshop ? CrashRisk(a_ref, workshop) : nullptr;
+		const char* const               unlockedRisk = lockedRisk ? nullptr : ShipModuleRisk(a_ref);
+		const auto                      risk = lockedRisk ? std::string(lockedRisk) : unlockedRisk ? std::format("{} (unlocked)", unlockedRisk) : std::string("none");
 		const char* const               locked = LockedReason(a_ref);
 		return std::format(
 			"{:08X} \"{}\" (base {:08X}, type {:#04x} {}); at ({:.0f}, {:.0f}, {:.0f}); {}; in a ship {}; workshop in use {:08X} (a ship's {}; {} rules); "
@@ -704,6 +720,6 @@ namespace WSA::Selection
 			workshop && Scanner::IsShipWorkshop(workshop), Settings::Name(PlaceOf(a_ref, workshop)), Engine::HasExtra(a_ref, GameID::kExtraShipBlueprintSnapData),
 			Engine::HasKeyword(a_ref, GameID::kShipModuleKeyword), Engine::HasExtra(a_ref, GameID::kExtraAliasInstanceArray),
 			owner ? Engine::FormID(owner) : 0, isItem(a_ref), standsOn ? Engine::FormID(standsOn) : 0, stacked, Engine::ExtraTypes(a_ref),
-			risk ? risk : "none", locked ? "yes" : "no");
+			risk, locked ? "yes" : "no");
 	}
 }

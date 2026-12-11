@@ -245,6 +245,7 @@ namespace WSA::OSF
 			ReadKey("openDoorHoldKey", s.openDoorHoldKey);
 			ReadString("lockedMessage", s.lockedMessage);
 			ReadBool("releaseUnmoved", s.releaseUnmoved);
+			ReadBool("unlockShipModules", s.unlockShipModules);
 
 			// [Outposts], [Ships], [Homes]: outpostStatics, shipStatics, homeStatics...
 			for (const auto place : { Settings::Place::Outpost, Settings::Place::Ship, Settings::Place::Home }) {
@@ -259,8 +260,10 @@ namespace WSA::OSF
 					  "scanner Decorate button {} (key {:#04X}, \"{}\"); history {} (Ctrl bar {}, panel {})",
 				s.enabled, s.workshopTemplate, s.removeMarkers, s.autosaveOnWorkshop, s.decorateKey, s.decorateButton, s.decorateButtonKey,
 				s.decorateLabel, s.history, s.historyBar, s.historyWindow);
-			REX::INFO("Selection from OSF Settings: any object {}, refusal message \"{}\", hold to open {} ({:.2f} s, key {:#04X}, \"{}\"), release unmoved {}",
-				s.selectAnyObject, s.lockedMessage, s.holdToOpenDoor, s.openDoorHoldTime, s.openDoorHoldKey, s.openDoorLabel, s.releaseUnmoved);
+			REX::INFO("Selection from OSF Settings: any object {}, refusal message \"{}\", hold to open {} ({:.2f} s, key {:#04X}, \"{}\"), release unmoved {}, "
+					  "ship modules unlocked {}",
+				s.selectAnyObject, s.lockedMessage, s.holdToOpenDoor, s.openDoorHoldTime, s.openDoorHoldKey, s.openDoorLabel, s.releaseUnmoved,
+				s.unlockShipModules);
 			REX::INFO("  outposts {}; ships {}; homes {}", Settings::Describe(s.outpost), Settings::Describe(s.ship), Settings::Describe(s.home));
 			REX::INFO("Markers from OSF Settings: button {} (key {:#04X}, \"{}\" / \"{}\"), refusal warning {}",
 				s.markerButton, s.markerKey, s.markerKeepLabel, s.markerRemoveLabel, s.refusalWarning);
