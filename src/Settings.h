@@ -91,6 +91,15 @@ namespace WSA
 		std::uint32_t openDoorHoldKey{ 0x45 };
 		// Objects you only looked at stop being the workshop's when you look away.
 		bool releaseUnmoved{ true };
+		// Objects of another workshop in reach of the one in use (overlapping outposts, a decorate
+		// marker at an outpost): 0 can't be picked; 1 borrowed (made the current workshop's while you
+		// edit them, and given back to their own workshop when you leave workshop mode, or when you look
+		// away without moving them); 2 moved to the current workshop for good (WARNING: their own
+		// workshop loses them; a decorate marker the plugin removes leaves them with none).
+		std::uint32_t otherWorkshops{ 1 };
+		// WARNING: objects a quest uses (quest aliases) can be picked; moving or removing one can break
+		// that quest.
+		bool questObjects{ false };
 
 		// [Outposts], [Ships], [Homes]: which objects can be picked, by where the workshop in use is.
 		// Ships: a ship's own workshop, or anything inside a ship. Outposts: an outpost's beacon.

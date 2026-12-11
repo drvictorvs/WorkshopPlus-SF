@@ -8,6 +8,7 @@
 #include "OSF.h"
 #include "Scanner.h"
 #include "ScannerButton.h"
+#include "Selection.h"
 
 namespace WSA::MenuTick
 {
@@ -39,6 +40,7 @@ namespace WSA::MenuTick
 			if (g_scannerButton) {
 				ScannerButton::Update();
 			}
+			Selection::Update();
 			if (g_history) {
 				History::Update();
 			}

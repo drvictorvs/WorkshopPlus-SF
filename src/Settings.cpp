@@ -157,6 +157,8 @@ namespace WSA
 			{ "Selection", "iOpenDoorHoldKey", Kind::Number, &openDoorHoldKey },
 			{ "Selection", "bReleaseUnmoved", Kind::Bool, &releaseUnmoved },
 			{ "Selection", "bUnlockShipModules", Kind::Bool, &unlockShipModules },
+			{ "Selection", "iOtherWorkshops", Kind::Number, &otherWorkshops },
+			{ "Selection", "bQuestObjects", Kind::Bool, &questObjects },
 			// Before 0.16.0, [Selection] had one switch per kind for every place (statics and pack-ins
 			// in ships had their own); whichever line comes later in the file wins.
 			{ "Selection", "bSelectLooseItems", Kind::Bool, &outpost.looseItems, &ship.looseItems, &home.looseItems },

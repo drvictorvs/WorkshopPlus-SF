@@ -284,6 +284,25 @@
         "label": "Unlock ship modules and their built-in objects",
         "default": false,
         "hint": "WARNING: editing these crashed the game in testing. Use at your own risk, and save first. When on, a ship's modules (habs, cockpits, landing gear, on a parked ship too) and the objects a module comes with (a hab's walls, netting, screens and built-in furniture) can be picked like other objects, wherever the place's settings allow their kind. In ships, a hab's built-in objects also need Statics and Pieces of pack-ins turned on under Ships. Off: they can't be picked."
+      },
+      {
+        "key": "otherWorkshops",
+        "type": "enum",
+        "label": "Objects of other workshops",
+        "default": "borrow",
+        "options": {
+          "never": "Don't edit them",
+          "borrow": "Borrow them",
+          "take": "Move them to this workshop"
+        },
+        "hint": "Objects that belong to another workshop within reach of this one (outposts whose areas overlap, Decorate at an outpost). Borrow them: you edit them here, and they go back to their own workshop when you leave workshop mode, or when you look away without moving them. Move them to this workshop: WARNING, once you move one it stays with the workshop you moved it in, so its own workshop loses it (you can't edit or remove it from there any more), and a Decorate marker the plugin removes when you leave leaves it with no workshop at all. Don't edit them: they can't be picked here; edit them from their own workshop."
+      },
+      {
+        "key": "questObjects",
+        "type": "bool",
+        "label": "Objects used by quests",
+        "default": false,
+        "hint": "WARNING: moving or removing an object a quest uses can break that quest, sometimes for good. Use at your own risk, and save first. On: objects a quest uses can be picked like other objects, wherever the place's settings allow their kind. Off: they can't be picked."
       }
     ],
     "Outposts": [
@@ -376,7 +395,7 @@
         "type": "bool",
         "label": "Activators (ACTI)",
         "default": false,
-        "hint": "WARNING: may crash the game. Untested: moving one can also break what its script does. Switches, buttons and other scripted objects. Workshops themselves and quest objects are never selectable."
+        "hint": "WARNING: may crash the game. Untested: moving one can also break what its script does. Switches, buttons and other scripted objects. Workshops themselves are never selectable, and quest objects only with Objects used by quests (under Selection)."
       },
       {
         "key": "outpostTerminals",
@@ -476,7 +495,7 @@
         "type": "bool",
         "label": "Activators (ACTI)",
         "default": false,
-        "hint": "WARNING: may crash the game. Untested: moving one can also break what its script does. Switches, buttons and other scripted objects. Workshops themselves and quest objects are never selectable."
+        "hint": "WARNING: may crash the game. Untested: moving one can also break what its script does. Switches, buttons and other scripted objects. Workshops themselves are never selectable, and quest objects only with Objects used by quests (under Selection)."
       },
       {
         "key": "shipTerminals",
@@ -576,7 +595,7 @@
         "type": "bool",
         "label": "Activators (ACTI)",
         "default": false,
-        "hint": "WARNING: may crash the game. Untested: moving one can also break what its script does. Switches, buttons and other scripted objects. Workshops themselves and quest objects are never selectable."
+        "hint": "WARNING: may crash the game. Untested: moving one can also break what its script does. Switches, buttons and other scripted objects. Workshops themselves are never selectable, and quest objects only with Objects used by quests (under Selection)."
       },
       {
         "key": "homeTerminals",

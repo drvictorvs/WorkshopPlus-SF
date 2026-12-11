@@ -83,9 +83,10 @@ SFSE_PLUGIN_LOAD(const SFSE::LoadInterface* a_sfse)
 	}
 	REX::INFO("Workshop template {:08X}; remove markers {} (0 none, 1 decoration, 2 all); autosave on workshop {}; decorate key {:#04X}; scanner Decorate button {} (\"{}\")",
 		settings.workshopTemplate, settings.removeMarkers, settings.autosaveOnWorkshop, settings.decorateKey, settings.decorateButton, settings.decorateLabel);
-	REX::INFO("Selection: any object {}, refusal message \"{}\", hold to open {} ({:.2f} s, \"{}\"), release unmoved {}, ship modules unlocked {}",
+	REX::INFO("Selection: any object {}, refusal message \"{}\", hold to open {} ({:.2f} s, \"{}\"), release unmoved {}, ship modules unlocked {}, "
+			  "other workshops' objects {} (0 never, 1 borrow, 2 take), quest objects {}",
 		settings.selectAnyObject, settings.lockedMessage, settings.holdToOpenDoor, settings.openDoorHoldTime,
-		settings.openDoorLabel, settings.releaseUnmoved, settings.unlockShipModules);
+		settings.openDoorLabel, settings.releaseUnmoved, settings.unlockShipModules, settings.otherWorkshops, settings.questObjects);
 	REX::INFO("  outposts {}; ships {}; homes {}", WSA::Settings::Describe(settings.outpost), WSA::Settings::Describe(settings.ship),
 		WSA::Settings::Describe(settings.home));
 	REX::INFO("Markers: button {} (key {:#04X}, \"{}\" / \"{}\"), refusal warning {}", settings.markerButton, settings.markerKey,

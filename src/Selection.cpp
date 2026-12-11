@@ -22,15 +22,20 @@ namespace WSA::Selection
 		MenuFlags     g_menuFlags{ nullptr };
 		ActionHandler g_actionHandler{ nullptr };
 
-		// Objects the plugin made a workshop's items, not moved yet: released when you look away.
+		// Objects the plugin made a workshop's items: released when you look away without moving them
+		// (bReleaseUnmoved). Those borrowed from another workshop (iOtherWorkshops = 1) go back to it
+		// when you leave workshop mode, moved or not, or earlier like the others if you didn't move
+		// them. The pick filter runs on job threads, the per-frame update on the game's: guarded.
 		struct Adopted
 		{
 			std::uint32_t formID;
 			std::uint32_t workshopID;
-			std::uint32_t previousID;  // the workshop it was linked to before (a removed one), or 0
+			std::uint32_t previousID;  // the workshop it was linked to before (another one, or a removed one), or 0
 			Engine::Vec3  position;
 			Engine::Vec3  angle;
+			bool          borrowed{ false };  // from another workshop, to give back
 		};
+		std::mutex           g_adoptedLock;
 		std::vector<Adopted> g_adopted;
 		std::uint32_t        g_hovered{ 0 };  // form ID of the object the filter last accepted
 		std::uint32_t        g_calls{ 0 };
@@ -157,10 +162,10 @@ namespace WSA::Selection
 			if (!built && Engine::FormType(base) == GameID::FormType::Door && !(Engine::IsLoadDoor(a_ref) ? rules.loadDoors : rules.doors)) {
 				return Engine::IsLoadDoor(a_ref) ? "load door" : "door";
 			}
-			if (Engine::HasExtra(a_ref, GameID::kExtraAliasInstanceArray)) {
+			if (Engine::HasExtra(a_ref, GameID::kExtraAliasInstanceArray) && !Settings::Get().questObjects) {
 				return "used by a quest";
 			}
-			if (Engine::LiveOwningWorkshop(a_ref)) {
+			if (Engine::LiveOwningWorkshop(a_ref) && Settings::Get().otherWorkshops == 0) {
 				return "belongs to another workshop";
 			}
 			return nullptr;
@@ -311,34 +316,94 @@ namespace WSA::Selection
 			       differs(a.x, a_entry.angle.x, 0.001F) || differs(a.y, a_entry.angle.y, 0.001F) || differs(a.z, a_entry.angle.z, 0.001F);
 		}
 
-		// Releases the adopted objects you're no longer looking at and haven't moved.
+		// Back to the workshop it was linked to before (another one, a removed one, or none). Callers
+		// hold g_adoptedLock.
+		void GiveBack(const Adopted& a_entry, RE::TESObjectREFR* a_ref, const char* a_why)
+		{
+			auto* const previous = a_entry.previousID ? reinterpret_cast<RE::TESObjectREFR*>(Engine::LookupForm(a_entry.previousID)) : nullptr;
+			Engine::SetOwningWorkshop(a_ref, previous);
+			if (a_entry.borrowed) {
+				REX::INFO("Gave {:08X} back to workshop {:08X} ({})", a_entry.formID, a_entry.previousID, a_why);
+			} else if (Debug()) {
+				REX::INFO("Released {:08X}: {}", a_entry.formID, a_why);
+			}
+		}
+
+		// The object as the plugin linked it, or null if it's gone or linked otherwise since.
+		RE::TESObjectREFR* StillAdopted(const Adopted& a_entry)
+		{
+			auto* const form = Engine::LookupForm(a_entry.formID);
+			if (!form || Engine::FormType(form) != GameID::FormType::Reference) {
+				return nullptr;
+			}
+			auto* const ref = reinterpret_cast<RE::TESObjectREFR*>(form);
+			if (Engine::IsDeleted(ref)) {
+				return nullptr;  // stored or gone
+			}
+			auto* const owner = Engine::OwningWorkshop(ref);
+			return owner && Engine::FormID(owner) == a_entry.workshopID ? ref : nullptr;
+		}
+
+		// A workshop session ended (workshop mode left, or another workshop's started): what was
+		// borrowed goes back, moved or not; what you didn't move is released (bReleaseUnmoved). Callers
+		// hold g_adoptedLock.
+		void EndSession(std::uint32_t a_workshopID)
+		{
+			std::erase_if(g_adopted, [&](const Adopted& a_entry) {
+				if (a_entry.workshopID != a_workshopID) {
+					return false;
+				}
+				if (auto* const ref = StillAdopted(a_entry)) {
+					const bool moved = Moved(a_entry, ref);
+					if (a_entry.borrowed) {
+						GiveBack(a_entry, ref, moved ? "moved; workshop mode ended" : "workshop mode ended");
+					} else if (!moved && Settings::Get().releaseUnmoved) {
+						GiveBack(a_entry, ref, "not moved; workshop mode ended");
+					}
+				}
+				return true;
+			});
+		}
+
+		// Releases the adopted objects you're no longer looking at and haven't moved; those of an
+		// ended session (if the per-frame update didn't run) as EndSession does.
 		void ReleaseUnmoved(RE::TESObjectREFR* a_workshop)
 		{
-			const auto current = Engine::FormID(a_workshop);
-			bool       changed = false;
+			const auto       current = Engine::FormID(a_workshop);
+			const bool       release = Settings::Get().releaseUnmoved;
+			bool             changed = false;
+			std::scoped_lock lock(g_adoptedLock);
+			std::vector<std::uint32_t> ended;
+			for (const auto& entry : g_adopted) {
+				if (entry.workshopID != current && std::ranges::find(ended, entry.workshopID) == ended.end()) {
+					ended.push_back(entry.workshopID);
+				}
+			}
+			for (const auto id : ended) {
+				EndSession(id);
+			}
 			std::erase_if(g_adopted, [&](const Adopted& a_entry) {
 				if (a_entry.formID == g_hovered) {
 					return false;
 				}
-				auto* const ref = reinterpret_cast<RE::TESObjectREFR*>(Engine::LookupForm(a_entry.formID));
-				if (!ref || Engine::IsDeleted(ref)) {
-					return true;  // stored or gone
-				}
-				auto* const owner = Engine::OwningWorkshop(ref);
-				if (!owner || Engine::FormID(owner) != a_entry.workshopID) {
-					return true;  // no longer linked the way the plugin linked it
+				auto* const ref = StillAdopted(a_entry);
+				if (!ref) {
+					return true;
 				}
 				if (Moved(a_entry, ref)) {
+					if (a_entry.borrowed) {
+						return false;  // given back when workshop mode ends
+					}
 					REX::INFO("Kept {:08X} in workshop {:08X}: moved", a_entry.formID, a_entry.workshopID);
 					return true;
 				}
-				// Back to how it was: unlinked, or linked to the removed workshop it was built in.
-				auto* const previous = a_entry.previousID ? reinterpret_cast<RE::TESObjectREFR*>(Engine::LookupForm(a_entry.previousID)) : nullptr;
-				Engine::SetOwningWorkshop(ref, previous);
-				changed = changed || a_entry.workshopID == current;
-				if (Debug()) {
-					REX::INFO("Released {:08X}: not moved", a_entry.formID);
+				if (!release) {
+					return !a_entry.borrowed;  // a borrowed one still goes back at the end
 				}
+				// Back to how it was: unlinked, linked to the removed workshop it was built in, or to
+				// the workshop it was borrowed from.
+				GiveBack(a_entry, ref, "not moved");
+				changed = true;
 				return true;
 			});
 			if (changed) {
@@ -594,6 +659,8 @@ namespace WSA::Selection
 					LogRefusal(a_ref, why);
 				} else if (!linkedHere) {
 					auto* const previous = Engine::OwningWorkshop(a_ref);
+					const bool  ofAnother = previous && !Engine::IsDeleted(previous);  // a live workshop's item (Refusal allowed it)
+					const bool  borrowed = ofAnother && s.otherWorkshops == 1;
 					Engine::SetOwningWorkshop(a_ref, workshop);
 					Engine::RebuildItemTable(workshop);
 					accepted = g_filter(a_unused, a_engine, a_ref, a_unused2);
@@ -601,15 +668,22 @@ namespace WSA::Selection
 					REX::INFO("Made {:08X} (base {:08X}, type {:#04X}) an item of workshop {:08X}: {}", Engine::FormID(a_ref),
 						Engine::FormID(base), Engine::FormType(base), Engine::FormID(workshop),
 						accepted ? "selectable" : "still not selectable");
+					if (ofAnother) {
+						REX::INFO("  {} workshop {:08X}", borrowed ? "borrowed from" : "taken from (iOtherWorkshops = 2)", Engine::FormID(previous));
+					}
+					if (Engine::HasExtra(a_ref, GameID::kExtraAliasInstanceArray)) {
+						REX::INFO("  used by a quest (bQuestObjects)");
+					}
 					if (const char* const unlocked = ShipModuleRisk(a_ref)) {
 						// Only reached with bUnlockShipModules: in the log for crash reports.
 						REX::INFO("  unlocked by bUnlockShipModules ({}); extra data {}", unlocked, Engine::ExtraTypes(a_ref));
 					} else if (Debug() && (Engine::InShip(a_ref) || Scanner::IsShipWorkshop(workshop))) {
 						REX::INFO("  in a ship; extra data {}", Engine::ExtraTypes(a_ref));
 					}
-					if (s.releaseUnmoved) {
+					if (s.releaseUnmoved || borrowed) {
+						std::scoped_lock lock(g_adoptedLock);
 						g_adopted.push_back({ Engine::FormID(a_ref), Engine::FormID(workshop), previous ? Engine::FormID(previous) : 0,
-							Engine::Position(a_ref), Engine::Angle(a_ref) });
+							Engine::Position(a_ref), Engine::Angle(a_ref), borrowed });
 					}
 				}
 			}
@@ -617,11 +691,33 @@ namespace WSA::Selection
 			if (accepted) {
 				g_hovered = Engine::FormID(a_ref);
 			}
-			if (!g_adopted.empty() && ++g_calls % 30 == 0) {
-				ReleaseUnmoved(workshop);
+			if (++g_calls % 30 == 0) {
+				bool any = false;
+				{
+					std::scoped_lock lock(g_adoptedLock);
+					any = !g_adopted.empty();
+				}
+				if (any) {
+					ReleaseUnmoved(workshop);
+				}
 			}
 			return accepted;
 		}
+	}
+
+	void Update()
+	{
+		static std::uint32_t session{ 0 };
+		auto* const          workshop = Engine::WorkshopInUse();
+		const auto           current = workshop ? Engine::FormID(workshop) : 0;
+		if (current == session) {
+			return;
+		}
+		if (session) {
+			std::scoped_lock lock(g_adoptedLock);
+			EndSession(session);
+		}
+		session = current;
 	}
 
 	bool Install()

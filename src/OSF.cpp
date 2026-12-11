@@ -171,6 +171,23 @@ namespace WSA::OSF
 			}
 		}
 
+		void ReadOtherWorkshops(Settings& a_settings)
+		{
+			const auto option = ReadEnum("otherWorkshops");
+			if (!option) {
+				return;
+			}
+			if (*option == "never") {
+				a_settings.otherWorkshops = 0;
+			} else if (*option == "borrow") {
+				a_settings.otherWorkshops = 1;
+			} else if (*option == "take") {
+				a_settings.otherWorkshops = 2;
+			} else {
+				REX::WARN("OSF Settings: unknown otherWorkshops option {}; keeping {}", *option, a_settings.otherWorkshops);
+			}
+		}
+
 		void ReadAutosave(Settings& a_settings)
 		{
 			const auto option = ReadEnum("autosaveOnWorkshop");
@@ -246,6 +263,8 @@ namespace WSA::OSF
 			ReadString("lockedMessage", s.lockedMessage);
 			ReadBool("releaseUnmoved", s.releaseUnmoved);
 			ReadBool("unlockShipModules", s.unlockShipModules);
+			ReadOtherWorkshops(s);
+			ReadBool("questObjects", s.questObjects);
 
 			// [Outposts], [Ships], [Homes]: outpostStatics, shipStatics, homeStatics...
 			for (const auto place : { Settings::Place::Outpost, Settings::Place::Ship, Settings::Place::Home }) {
@@ -261,9 +280,9 @@ namespace WSA::OSF
 				s.enabled, s.workshopTemplate, s.removeMarkers, s.autosaveOnWorkshop, s.decorateKey, s.decorateButton, s.decorateButtonKey,
 				s.decorateLabel, s.history, s.historyBar, s.historyWindow);
 			REX::INFO("Selection from OSF Settings: any object {}, refusal message \"{}\", hold to open {} ({:.2f} s, key {:#04X}, \"{}\"), release unmoved {}, "
-					  "ship modules unlocked {}",
+					  "ship modules unlocked {}, other workshops' objects {} (0 never, 1 borrow, 2 take), quest objects {}",
 				s.selectAnyObject, s.lockedMessage, s.holdToOpenDoor, s.openDoorHoldTime, s.openDoorHoldKey, s.openDoorLabel, s.releaseUnmoved,
-				s.unlockShipModules);
+				s.unlockShipModules, s.otherWorkshops, s.questObjects);
 			REX::INFO("  outposts {}; ships {}; homes {}", Settings::Describe(s.outpost), Settings::Describe(s.ship), Settings::Describe(s.home));
 			REX::INFO("Markers from OSF Settings: button {} (key {:#04X}, \"{}\" / \"{}\"), refusal warning {}",
 				s.markerButton, s.markerKey, s.markerKeepLabel, s.markerRemoveLabel, s.refusalWarning);
