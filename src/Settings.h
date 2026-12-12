@@ -107,6 +107,9 @@ namespace WSA
 		// WARNING: other workshops themselves (outpost beacons, ship decoration markers, other
 		// workshop references) can be picked, as objects of the workshop in use.
 		bool workshopObjects{ false };
+		// Held in workshop mode: the pick skips the first object it would take and takes the next one
+		// behind it (a Windows virtual-key code; 0x12 = Alt; 0: off).
+		std::uint32_t pickThroughKey{ 0x12 };
 
 		// [Outposts], [Ships], [Homes]: which objects can be picked, by where the workshop in use is.
 		// Ships: a ship's own workshop, or anything inside a ship. Outposts: an outpost's beacon.

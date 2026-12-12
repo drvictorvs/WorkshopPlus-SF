@@ -85,6 +85,28 @@ namespace WSA::Selection
 			       Engine::HasExtra(a_ref, GameID::kExtraBlueprintPartOrigin);
 		}
 
+		// Aiming past the first object (iPickThroughKey held): the pick pass asks the filter hit by hit,
+		// nearest first, and takes the first it accepts; with the key held the filter turns down the
+		// first one it would accept in each pass, so the next one behind it is taken. A mod's invisible
+		// helper over a visible object (a furniture marker over a toilet, an activator over a sink) or
+		// a big structure in front can then be passed. The pass runs on one thread at a time; its end
+		// (the call to update the pick) resets the flag.
+		bool g_passSkipped{ false };
+		using PickUpdateFn = std::uint64_t (*)(void*, void*, std::uint32_t, void*);
+		PickUpdateFn g_pickUpdate{ nullptr };
+
+		std::uint64_t PickPassEnd(void* a_1, void* a_engine, std::uint32_t a_handle, void* a_4)
+		{
+			g_passSkipped = false;
+			return g_pickUpdate(a_1, a_engine, a_handle, a_4);
+		}
+
+		bool AimPastHeld()
+		{
+			const auto key = Settings::Get().pickThroughKey;
+			return g_pickUpdate && key != 0 && Engine::KeyHeld(key);
+		}
+
 		// The pack-in group detour (GameID::PackInGroup): no group for those, so each is a single
 		// object to the item table, the pick, the highlight, the menu, moving and removing.
 		using GroupFn = bool (*)(RE::TESObjectREFR* a_ref, void* a_members, bool a_flag);
@@ -800,6 +822,13 @@ namespace WSA::Selection
 				accepted = true;
 			}
 
+			if (accepted && !g_passSkipped && AimPastHeld()) {
+				g_passSkipped = true;
+				accepted = false;
+				if (Debug()) {
+					REX::INFO("Aimed past {:08X} (iPickThroughKey held)", Engine::FormID(a_ref));
+				}
+			}
 			if (++g_calls % 30 == 0) {
 				EndStaleSessions(workshop);
 			}
@@ -891,6 +920,14 @@ namespace WSA::Selection
 		REL::GetTrampoline().write_call<5>(Address(GameID::kPickFilter), &PickFilter);
 		REX::INFO("Selection hook installed");
 		InstallGroupHook();
+
+		// Without these, the aim-past key does nothing.
+		if (IsCallTo(GameID::kPickUpdateHit, GameID::PickUpdate) && IsCallTo(GameID::kPickUpdateNone, GameID::PickUpdate)) {
+			g_pickUpdate = reinterpret_cast<PickUpdateFn>(GameID::PickUpdate.address());
+			REL::GetTrampoline().write_call<5>(Address(GameID::kPickUpdateHit), &PickPassEnd);
+			REL::GetTrampoline().write_call<5>(Address(GameID::kPickUpdateNone), &PickPassEnd);
+			REX::INFO("Pick pass hooks installed (aim past the first object)");
+		}
 
 		// Without these, doors can still be picked, but E opens them.
 		if (IsCallTo(GameID::kMenuActions, GameID::OpenableDoor) && IsCallTo(GameID::kMenuLabel, GameID::OpenableDoor)) {

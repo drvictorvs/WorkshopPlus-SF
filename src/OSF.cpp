@@ -286,6 +286,11 @@ namespace WSA::OSF
 			ReadOtherWorkshops(s);
 			ReadBool("questObjects", s.questObjects);
 			ReadBool("workshopObjects", s.workshopObjects);
+			{
+				std::uint32_t pickThroughKey = s.pickThroughKey;
+				ReadKey("pickThroughKey", pickThroughKey);
+				s.pickThroughKey = EitherSide(pickThroughKey);
+			}
 			// In the Ships group since 0.23.0 (the same key as before).
 			ReadBool("unlockShipModules", s.unlockShipModules);
 
@@ -303,9 +308,9 @@ namespace WSA::OSF
 				s.enabled, s.workshopTemplate, s.removeMarkers, s.autosaveOnWorkshop, s.decorateKey, s.decorateButton, s.decorateButtonKey,
 				s.decorateLabel, s.history, s.historyBar, s.historyWindow);
 			REX::INFO("Selection from OSF Settings: any object {}, refusal message \"{}\", door key {} (key {:#04X}, modifier {:#04X}; hold {:.2f} s; \"{}\" / \"{}\"), "
-					  "release unmoved {}, ship modules unlocked {}, other workshops' objects {} (0 never, 1 borrow, 2 take), quest objects {}, workshops {}",
+					  "release unmoved {}, ship modules unlocked {}, other workshops' objects {} (0 never, 1 borrow, 2 take), quest objects {}, workshops {}, aim past key {:#04X}",
 				s.selectAnyObject, s.lockedMessage, s.openDoors, s.openDoorKey, s.openDoorModifier, s.openDoorHoldTime, s.openDoorLabel, s.closeDoorLabel,
-				s.releaseUnmoved, s.unlockShipModules, s.otherWorkshops, s.questObjects, s.workshopObjects);
+				s.releaseUnmoved, s.unlockShipModules, s.otherWorkshops, s.questObjects, s.workshopObjects, s.pickThroughKey);
 			REX::INFO("  outposts {}; ships {}; homes {}", Settings::Describe(s.outpost), Settings::Describe(s.ship), Settings::Describe(s.home));
 			REX::INFO("Markers from OSF Settings: button {} (key {:#04X}, \"{}\" / \"{}\"), refusal warning {}",
 				s.markerButton, s.markerKey, s.markerKeepLabel, s.markerRemoveLabel, s.refusalWarning);

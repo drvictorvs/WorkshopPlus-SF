@@ -129,6 +129,7 @@ namespace WSA::Address
 				{ GameID::GetOpenState.id(), "TESObjectREFR open state" },
 				{ GameID::EditForm.id(), "workshop edit form lookup" },
 				{ GameID::PackInGroup.id(), "workshop pack-in group" },
+				{ GameID::PickUpdate.id(), "workshop pick update" },
 				{ GameID::kEditForm.function.id(), GameID::kEditForm.name },
 				{ GameID::SingleWorkshopItemVtable.id(), "SingleWorkshopItem vtable" },
 				{ GameID::PackinWorkshopItemVtable.id(), "PackinWorkshopItem vtable" },

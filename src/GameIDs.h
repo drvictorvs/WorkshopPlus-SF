@@ -64,6 +64,11 @@ namespace WSA::GameID
 	// the call, after checking that the five bytes there still call 121612.
 	inline constexpr CallSite kPickFilter{ REL::ID(121659), 0x70E, "workshop pick filter" };
 	inline constexpr REL::ID  PickFilter{ 121612 };
+	// The pick pass's end: 121659 calls ID 121613 (update the pick) once per pass, with the first hit
+	// the filter accepted, or with none.
+	inline constexpr CallSite kPickUpdateHit{ REL::ID(121659), 0x78B, "workshop pick update (hit)" };
+	inline constexpr CallSite kPickUpdateNone{ REL::ID(121659), 0x7FE, "workshop pick update (no hit)" };
+	inline constexpr REL::ID  PickUpdate{ 121613 };
 
 	// The engine's item table and the handle of the workshop it was built for (table + 0x98): the
 	// workshop's linked-ref children under WorkshopItemKeyword. Rebuilt only when that handle differs.

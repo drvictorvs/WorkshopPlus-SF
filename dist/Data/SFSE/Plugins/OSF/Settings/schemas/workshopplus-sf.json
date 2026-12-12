@@ -231,6 +231,14 @@
         "hint": "In workshop mode (any workshop: ships, homes, outposts, the plugin's), objects that aren't the workshop's can be picked and moved like the items you built. Which kinds, in each place: the Outposts, Ships and Homes sections. Off: none anywhere."
       },
       {
+        "key": "pickThroughKey",
+        "type": "key",
+        "label": "Aim past the first object (hold)",
+        "default": "L Alt",
+        "allowUnbound": true,
+        "hint": "Held in workshop mode, the pick skips the object it would take and takes the next one behind it: an invisible helper a mod puts over a visible object (a furniture marker over a toilet, an activator over a sink), or a wall or a structure in front. Either side of Shift, Ctrl or Alt counts. Unbound: off."
+      },
+      {
         "key": "openDoors",
         "type": "bool",
         "label": "Door key",
