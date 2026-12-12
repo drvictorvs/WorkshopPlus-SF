@@ -191,8 +191,9 @@ namespace WSA::Selection
 			}
 			// What a ship part spawns (a hab's walls, netting, built-in screens and furniture): starting
 			// an edit of one crashed the game each time, in the engine's workshop item code as it handled
-			// the pack-in the object came from. Those objects carried blueprint part origin data, and the
-			// pack-in extras below.
+			// the pack-in the object came from (fixed at its cause in 0.24.0: EditForm.h; the lock stays,
+			// with its setting, until that is tested). Those objects carried blueprint part origin data,
+			// and the pack-in extras below.
 			if (Engine::HasExtra(a_ref, GameID::kExtraBlueprintPartOrigin)) {
 				return "part of a ship's structure";
 			}

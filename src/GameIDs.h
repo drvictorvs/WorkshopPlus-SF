@@ -135,6 +135,20 @@ namespace WSA::GameID
 	inline constexpr std::uint8_t kExtraGroupedPackin = 0xDA;          // ExtraGroupedPackin: a member of a pack-in group
 	inline constexpr std::uint8_t kExtraBlueprintPartOrigin = 0xDD;   // ExtraBlueprintPartOriginData: spawned from a ship part's blueprint
 
+	// Editing an object (the edit's start, ID 121556): the form to edit comes from ID 73774
+	// `EditForm* (EditForm* out, WorkshopItem* item)`, which takes the item's reference (by its handle)
+	// and gives the pack-in it came from (ExtraGroupedPackin +0x40) when the reference has one, else
+	// its base. ID 121602 then treats a pack-in form as a pack-in item (ID 121601 calls the current
+	// item's slot 0x200, which only the pack-in item classes have): a reference with pack-in data held
+	// as a single object (one the plugin made the workshop's) crashed the game there.
+	inline constexpr REL::ID   EditForm{ 73774 };
+	inline constexpr CallSite  kEditForm{ REL::ID(121556), 0x73, "workshop edit start's form lookup" };
+	// Workshop item classes' vtables: SingleWorkshopItem (64 slots), PackinWorkshopItem and its
+	// subclass DecoratedHabWorkshopItem (65).
+	inline constexpr REL::ID SingleWorkshopItemVtable{ 430818 };
+	inline constexpr REL::ID PackinWorkshopItemVtable{ 430826 };
+	inline constexpr REL::ID DecoratedHabWorkshopItemVtable{ 430834 };
+
 	// bool (TESObjectREFR*). "A door that opens in place" (no linked teleport, or a keyword): the
 	// pick filter accepts these so you can open them, and the workshop menu then offers "open",
 	// which takes E from "move".

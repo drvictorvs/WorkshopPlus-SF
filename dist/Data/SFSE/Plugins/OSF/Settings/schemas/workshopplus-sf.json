@@ -360,7 +360,7 @@
         "type": "bool",
         "label": "Pieces of pack-ins",
         "default": false,
-        "hint": "WARNING: may crash the game. Editing these in ships crashed the game every time; here they are untested. The single objects a pack-in placed (one piece of a clutter set or prefab), rather than the group. Off: they can't be picked."
+        "hint": "WARNING: may crash the game. Editing these in ships crashed the game every time before 0.24.0, which fixes the cause; untested since, and here untested. The single objects a pack-in placed (one piece of a clutter set or prefab), rather than the group. Off: they can't be picked."
       },
       {
         "key": "outpostFurniture",
@@ -446,14 +446,14 @@
         "type": "bool",
         "label": "Ship modules and what they come with",
         "default": false,
-        "hint": "WARNING: editing these crashed the game in testing. Use at your own risk, and save first. On: a ship's modules (habs, cockpits, landing gear) and the objects a module comes with (a hab's walls, netting, screens and built-in furniture) can be picked like other objects, wherever they are (a parked ship's outside too) and the place's settings allow their kind. In ships, a hab's built-in objects also need Statics and Pieces of pack-ins turned on here. Off: they can't be picked."
+        "hint": "WARNING: editing these crashed the game before 0.24.0, which fixes the cause (untested). Use at your own risk, and save first. On: a ship's modules (habs, cockpits, landing gear) and the objects a module comes with (a hab's walls, netting, screens and built-in furniture) can be picked like other objects, wherever they are (a parked ship's outside too) and the place's settings allow their kind. In ships, a hab's built-in objects also need Statics and Pieces of pack-ins turned on here. Off: they can't be picked."
       },
       {
         "key": "shipStatics",
         "type": "bool",
         "label": "Statics (STAT, SCOL)",
         "default": false,
-        "hint": "WARNING: may crash the game. Statics in ships crashed the game when moved. The ones known to (placed by a ship's module or a pack-in) also need Ship modules and what they come with (under Ships) or Pieces of pack-ins; the others are untested. Walls, floors, rocks and other architecture are statics too, so aiming at the floor then selects the floor."
+        "hint": "WARNING: may crash the game. Statics in ships crashed the game when moved, before 0.24.0 fixed the cause (untested). The ones known to (placed by a ship's module or a pack-in) also need Ship modules and what they come with (under Ships) or Pieces of pack-ins; the others are untested. Walls, floors, rocks and other architecture are statics too, so aiming at the floor then selects the floor."
       },
       {
         "key": "shipMovableStatics",
@@ -474,7 +474,7 @@
         "type": "bool",
         "label": "Pieces of pack-ins",
         "default": false,
-        "hint": "WARNING: may crash the game. Editing these in a ship crashed the game every time; those a ship's module placed (a hab's built-in objects) also need Ship modules and what they come with, under Ships. The single objects a pack-in placed (one piece of a clutter set or prefab), rather than the group. Off: they can't be picked."
+        "hint": "WARNING: may crash the game. Editing these in a ship crashed the game every time before 0.24.0, which fixes the cause (untested); those a ship's module placed (a hab's built-in objects) also need Ship modules and what they come with, under Ships. The single objects a pack-in placed (one piece of a clutter set or prefab), rather than the group. Off: they can't be picked."
       },
       {
         "key": "shipFurniture",
@@ -581,7 +581,7 @@
         "type": "bool",
         "label": "Pieces of pack-ins",
         "default": false,
-        "hint": "WARNING: may crash the game. Editing these in ships crashed the game every time; here they are untested. The single objects a pack-in placed (one piece of a clutter set or prefab), rather than the group. Off: they can't be picked."
+        "hint": "WARNING: may crash the game. Editing these in ships crashed the game every time before 0.24.0, which fixes the cause; untested since, and here untested. The single objects a pack-in placed (one piece of a clutter set or prefab), rather than the group. Off: they can't be picked."
       },
       {
         "key": "homeFurniture",

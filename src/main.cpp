@@ -1,5 +1,6 @@
 #include "AddressCheck.h"
 #include "DoorHold.h"
+#include "EditForm.h"
 #include "History.h"
 #include "Keys.h"
 #include "MarkerMenu.h"
@@ -70,7 +71,7 @@ namespace
 
 SFSE_PLUGIN_LOAD(const SFSE::LoadInterface* a_sfse)
 {
-	// Each patched call or jump takes 14 bytes of trampoline (up to 14 of them).
+	// Each patched call or jump takes 14 bytes of trampoline (15 of them; room for 18).
 	SFSE::Init(a_sfse, { .trampoline = true, .trampolineSize = 256 });
 
 	REX::INFO("{} {} loading", SFSE::GetPluginName(), SFSE::GetPluginVersion().string());
@@ -108,6 +109,7 @@ SFSE_PLUGIN_LOAD(const SFSE::LoadInterface* a_sfse)
 	} else {
 		const bool scanner = WSA::Scanner::Install();
 		const bool selection = WSA::Selection::Install();
+		const bool editForm = WSA::EditForm::Install();
 		WSA::Keys::Install();
 		WSA::DoorHold::Install();
 		const bool history = WSA::History::Install();
@@ -126,6 +128,11 @@ SFSE_PLUGIN_LOAD(const SFSE::LoadInterface* a_sfse)
 			if (!selection) {
 				WSA::OSF::ReportIssue("selection", "Workshop Plus: only the workshop's own items can be moved",
 					"Workshop mode picks what the game lets it pick. The game's code isn't what this version expects.", kUpdate, false);
+			}
+			if (!editForm) {
+				WSA::OSF::ReportIssue("editform", "Workshop Plus: no fix for the edit crash",
+					"Editing an object a pack-in placed (a hab's walls, screens and built-in furniture, pieces of prefabs) can crash the game; keep those locked. The game's code isn't what this version expects.",
+					kUpdate, false);
 			}
 			if (!history) {
 				WSA::OSF::ReportIssue("history", "Workshop Plus: no undo and redo",
