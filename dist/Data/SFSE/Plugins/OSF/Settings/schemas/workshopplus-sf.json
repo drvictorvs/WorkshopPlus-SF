@@ -297,7 +297,7 @@
         "type": "bool",
         "label": "Release what you didn't move",
         "default": true,
-        "hint": "An object you only looked at stops being the workshop's when you look at something else, if it hasn't moved. Off: every object you look at stays the workshop's (and can be stored, or scrapped)."
+        "hint": "An object you only looked at stops being the workshop's when you leave workshop mode, if it hasn't moved. Off: every object you look at stays the workshop's (and can be stored, or scrapped)."
       },
       {
         "key": "otherWorkshops",
@@ -309,7 +309,7 @@
           "borrow": "Borrow them",
           "take": "Move them to this workshop"
         },
-        "hint": "Objects that belong to another workshop within reach of this one (outposts whose areas overlap, Decorate at an outpost). Borrow them: you edit them here, and they go back to their own workshop when you leave workshop mode, or when you look away without moving them. Move them to this workshop: WARNING, once you move one it stays with the workshop you moved it in, so its own workshop loses it (you can't edit or remove it from there any more), and a Decorate marker the plugin removes when you leave leaves it with no workshop at all. Don't edit them: they can't be picked here; edit them from their own workshop."
+        "hint": "Objects that belong to another workshop within reach of this one (outposts whose areas overlap, Decorate at an outpost). Borrow them: you edit them here, and they go back to their own workshop when you leave workshop mode. Move them to this workshop: WARNING, once you move one it stays with the workshop you moved it in, so its own workshop loses it (you can't edit or remove it from there any more), and a Decorate marker the plugin removes when you leave leaves it with no workshop at all. Don't edit them: they can't be picked here; edit them from their own workshop."
       },
       {
         "key": "questObjects",

@@ -94,12 +94,11 @@ namespace WSA
 		float         openDoorHoldTime{ 0.15f };
 		std::string   openDoorLabel{ "$OPEN" };
 		std::string   closeDoorLabel{ "$CLOSE" };
-		// Objects you only looked at stop being the workshop's when you look away.
+		// Objects you only looked at stop being the workshop's when workshop mode ends.
 		bool releaseUnmoved{ true };
 		// Objects of another workshop in reach of the one in use (overlapping outposts, a decorate
 		// marker at an outpost): 0 can't be picked; 1 borrowed (made the current workshop's while you
-		// edit them, and given back to their own workshop when you leave workshop mode, or when you look
-		// away without moving them); 2 moved to the current workshop for good (WARNING: their own
+		// edit them, and given back to their own workshop when you leave workshop mode); 2 moved to the current workshop for good (WARNING: their own
 		// workshop loses them; a decorate marker the plugin removes leaves them with none).
 		std::uint32_t otherWorkshops{ 1 };
 		// WARNING: objects a quest uses (quest aliases) can be picked; moving or removing one can break

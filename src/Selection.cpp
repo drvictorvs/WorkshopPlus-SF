@@ -22,10 +22,13 @@ namespace WSA::Selection
 		MenuFlags     g_menuFlags{ nullptr };
 		ActionHandler g_actionHandler{ nullptr };
 
-		// Objects the plugin made a workshop's items: released when you look away without moving them
-		// (bReleaseUnmoved). Those borrowed from another workshop (iOtherWorkshops = 1) go back to it
-		// when you leave workshop mode, moved or not, or earlier like the others if you didn't move
-		// them. The pick filter runs on job threads, the per-frame update on the game's: guarded.
+		// Objects the plugin made a workshop's items, kept as items for the rest of the session: when
+		// workshop mode ends, those you didn't move are released (bReleaseUnmoved), and those borrowed
+		// from another workshop (iOtherWorkshops = 1) go back to it, moved or not. Before 0.25.0 an
+		// object you looked away from was released at once, and each release and the next look rebuilt
+		// the game's item table, every half second or so: an item is only highlighted, and only gets
+		// its label and actions, once its entry is active again, so the pick lagged behind the
+		// crosshair. The pick filter runs on job threads, the per-frame update on the game's: guarded.
 		struct Adopted
 		{
 			std::uint32_t formID;
@@ -37,7 +40,6 @@ namespace WSA::Selection
 		};
 		std::mutex           g_adoptedLock;
 		std::vector<Adopted> g_adopted;
-		std::uint32_t        g_hovered{ 0 };  // form ID of the object the filter last accepted
 		std::uint32_t        g_calls{ 0 };
 
 		std::unordered_set<std::uint32_t> g_loggedRefusals;
@@ -375,14 +377,12 @@ namespace WSA::Selection
 			});
 		}
 
-		// Releases the adopted objects you're no longer looking at and haven't moved; those of an
-		// ended session (if the per-frame update didn't run) as EndSession does.
-		void ReleaseUnmoved(RE::TESObjectREFR* a_workshop)
+		// Ends the sessions of workshops other than the one in use (if the per-frame update didn't run),
+		// as EndSession does.
+		void EndStaleSessions(RE::TESObjectREFR* a_workshop)
 		{
-			const auto       current = Engine::FormID(a_workshop);
-			const bool       release = Settings::Get().releaseUnmoved;
-			bool             changed = false;
-			std::scoped_lock lock(g_adoptedLock);
+			const auto                 current = Engine::FormID(a_workshop);
+			std::scoped_lock           lock(g_adoptedLock);
 			std::vector<std::uint32_t> ended;
 			for (const auto& entry : g_adopted) {
 				if (entry.workshopID != current && std::ranges::find(ended, entry.workshopID) == ended.end()) {
@@ -391,33 +391,6 @@ namespace WSA::Selection
 			}
 			for (const auto id : ended) {
 				EndSession(id);
-			}
-			std::erase_if(g_adopted, [&](const Adopted& a_entry) {
-				if (a_entry.formID == g_hovered) {
-					return false;
-				}
-				auto* const ref = StillAdopted(a_entry);
-				if (!ref) {
-					return true;
-				}
-				if (Moved(a_entry, ref)) {
-					if (a_entry.borrowed) {
-						return false;  // given back when workshop mode ends
-					}
-					REX::INFO("Kept {:08X} in workshop {:08X}: moved", a_entry.formID, a_entry.workshopID);
-					return true;
-				}
-				if (!release) {
-					return !a_entry.borrowed;  // a borrowed one still goes back at the end
-				}
-				// Back to how it was: unlinked, linked to the removed workshop it was built in, or to
-				// the workshop it was borrowed from.
-				GiveBack(a_entry, ref, "not moved");
-				changed = true;
-				return true;
-			});
-			if (changed) {
-				Engine::RebuildItemTable(a_workshop);
 			}
 		}
 
@@ -743,20 +716,58 @@ namespace WSA::Selection
 				accepted = true;
 			}
 
-			if (accepted) {
-				g_hovered = Engine::FormID(a_ref);
-			}
 			if (++g_calls % 30 == 0) {
-				bool any = false;
-				{
-					std::scoped_lock lock(g_adoptedLock);
-					any = !g_adopted.empty();
-				}
-				if (any) {
-					ReleaseUnmoved(workshop);
-				}
+				EndStaleSessions(workshop);
 			}
 			return accepted;
+		}
+	}
+
+	namespace
+	{
+		// The game highlights the object you aim at, and takes its item as the current item (the
+		// menu's label, its actions and the delete target), only when the pick changes (ID 121611),
+		// and only if the object's item-table entry is active (ID 121749). A table rebuild (for each
+		// object the plugin makes an item) leaves every entry inactive for a moment, so the object
+		// picked right then kept no highlight and the previous object's label or actions until you
+		// aimed elsewhere and back. Here, once the entry of an object picked while inactive becomes
+		// active, the pick is cleared, so the game picks it again on the next frame, this time whole.
+		void Repick(RE::TESObjectREFR* a_workshop)
+		{
+			static REL::Relocation<std::uint32_t*> pickHandle{ GameID::PickHandle };
+			static REL::Relocation<RefTest>        isItem{ GameID::IsWorkshopItem };
+			static std::uint32_t                   seen{ 0 };
+			static bool                            waiting{ false };
+			static std::chrono::steady_clock::time_point since;
+
+			const auto handle = *pickHandle;
+			const auto now = std::chrono::steady_clock::now();
+			if (handle != seen) {
+				seen = handle;
+				const auto ref = Engine::FromHandle(handle);
+				// Linked to the workshop in use (the game's own items too, after a rebuild), not active.
+				waiting = ref && Engine::OwningWorkshop(ref.get()) == a_workshop && !isItem(ref.get());
+				since = now;
+				return;
+			}
+			if (!waiting) {
+				return;
+			}
+			const auto ref = Engine::FromHandle(handle);
+			if (!ref || now - since > std::chrono::seconds(3)) {
+				waiting = false;  // gone, or never becomes an item (some linked objects don't)
+				return;
+			}
+			if (!isItem(ref.get())) {
+				return;
+			}
+			waiting = false;
+			seen = Engine::InvalidHandle();
+			*pickHandle = Engine::InvalidHandle();
+			if (Debug()) {
+				REX::INFO("Picked {:08X} again: its item became active {} ms after it was picked", Engine::FormID(ref.get()),
+					std::chrono::duration_cast<std::chrono::milliseconds>(now - since).count());
+			}
 		}
 	}
 
@@ -765,6 +776,9 @@ namespace WSA::Selection
 		static std::uint32_t session{ 0 };
 		auto* const          workshop = Engine::WorkshopInUse();
 		const auto           current = workshop ? Engine::FormID(workshop) : 0;
+		if (workshop) {
+			Repick(workshop);
+		}
 		if (current == session) {
 			return;
 		}

@@ -2,9 +2,9 @@
 
 // Workshop mode, extended: objects that aren't the workshop's (the game's own furniture, containers,
 // lights, clutter) can be picked, highlighted and moved like the items you built. When you aim at
-// one, the plugin makes it the workshop's item, the way the game links the items you build; if you
-// look away without moving it, it is released again. Another workshop's objects are borrowed (given
-// back when workshop mode ends), refused or taken, as iOtherWorkshops says. Objects that moving could
+// one, the plugin makes it the workshop's item, the way the game links the items you build; when
+// workshop mode ends, those you didn't move are released again. Another workshop's objects are
+// borrowed (given back when workshop mode ends), refused or taken, as iOtherWorkshops says. Objects that moving could
 // crash the game with can't be picked unless the player unlocks them.
 namespace WSA::Selection
 {
@@ -29,7 +29,8 @@ namespace WSA::Selection
 	void DropNextMove();
 
 	// Once per frame: when workshop mode ends (or another workshop's starts), gives back what was
-	// borrowed from other workshops and releases what you didn't move.
+	// borrowed from other workshops and releases what you didn't move; in workshop mode, has the game
+	// pick the object you aim at again once its item becomes active (see Repick).
 	void Update();
 
 	// Everything the log can say about an object, for the detailed log of each move: IDs, type, name,
