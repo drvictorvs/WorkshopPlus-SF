@@ -1,5 +1,7 @@
 #include "AddressCheck.h"
+#include "DoorHold.h"
 #include "History.h"
+#include "Keys.h"
 #include "MarkerMenu.h"
 #include "Markers.h"
 #include "MenuTick.h"
@@ -83,10 +85,11 @@ SFSE_PLUGIN_LOAD(const SFSE::LoadInterface* a_sfse)
 	}
 	REX::INFO("Workshop template {:08X}; remove markers {} (0 none, 1 decoration, 2 all); autosave on workshop {}; decorate key {:#04X}; scanner Decorate button {} (\"{}\")",
 		settings.workshopTemplate, settings.removeMarkers, settings.autosaveOnWorkshop, settings.decorateKey, settings.decorateButton, settings.decorateLabel);
-	REX::INFO("Selection: any object {}, refusal message \"{}\", hold to open {} ({:.2f} s, \"{}\"), release unmoved {}, ship modules unlocked {}, "
-			  "other workshops' objects {} (0 never, 1 borrow, 2 take), quest objects {}",
-		settings.selectAnyObject, settings.lockedMessage, settings.holdToOpenDoor, settings.openDoorHoldTime,
-		settings.openDoorLabel, settings.releaseUnmoved, settings.unlockShipModules, settings.otherWorkshops, settings.questObjects);
+	REX::INFO("Selection: any object {}, refusal message \"{}\", door key {} (key {:#04X}, modifier {:#04X}; hold {:.2f} s; \"{}\" / \"{}\"), release unmoved {}, "
+			  "ship modules unlocked {}, other workshops' objects {} (0 never, 1 borrow, 2 take), quest objects {}, workshops {}",
+		settings.selectAnyObject, settings.lockedMessage, settings.openDoors, settings.openDoorKey, settings.openDoorModifier, settings.openDoorHoldTime,
+		settings.openDoorLabel, settings.closeDoorLabel, settings.releaseUnmoved, settings.unlockShipModules, settings.otherWorkshops,
+		settings.questObjects, settings.workshopObjects);
 	REX::INFO("  outposts {}; ships {}; homes {}", WSA::Settings::Describe(settings.outpost), WSA::Settings::Describe(settings.ship),
 		WSA::Settings::Describe(settings.home));
 	REX::INFO("Markers: button {} (key {:#04X}, \"{}\" / \"{}\"), refusal warning {}", settings.markerButton, settings.markerKey,
@@ -95,7 +98,7 @@ SFSE_PLUGIN_LOAD(const SFSE::LoadInterface* a_sfse)
 	// Check every Address Library ID up front, so a missing one leaves the game untouched instead of
 	// ending it; then check the calls before patching them.
 	// Each part checks its calls before patching and patches nothing if they differ. The parts that
-	// settings switch on and off (history, the Decorate button, hold to open) go in whatever the
+	// settings switch on and off (history, the Decorate button, the door key) go in whatever the
 	// settings say, and check them as they run, so a change in OSF Settings applies in play.
 	std::string missing;
 	g_active = WSA::Address::AllPresent(&missing);
@@ -105,6 +108,8 @@ SFSE_PLUGIN_LOAD(const SFSE::LoadInterface* a_sfse)
 	} else {
 		const bool scanner = WSA::Scanner::Install();
 		const bool selection = WSA::Selection::Install();
+		WSA::Keys::Install();
+		WSA::DoorHold::Install();
 		const bool history = WSA::History::Install();
 		const bool menus = WSA::MenuTick::Install(scanner, selection, true, history);
 		g_menuTick = menus && scanner;
@@ -128,7 +133,7 @@ SFSE_PLUGIN_LOAD(const SFSE::LoadInterface* a_sfse)
 			}
 			if (!menus) {
 				WSA::OSF::ReportIssue("menus", "Workshop Plus: no menu buttons, and the workshop it places stays",
-					"No Decorate button on the scanner, no hold to open doors, no undo and redo, and the workshop the plugin places isn't removed when you leave workshop mode; changes in OSF Settings apply at the next start. The game's code isn't what this version expects.",
+					"No Decorate button on the scanner, no door key, no undo and redo, and the workshop the plugin places isn't removed when you leave workshop mode; changes in OSF Settings apply at the next start. The game's code isn't what this version expects.",
 					kUpdate, false);
 			}
 		}

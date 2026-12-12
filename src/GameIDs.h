@@ -140,6 +140,16 @@ namespace WSA::GameID
 	// which takes E from "move".
 	inline constexpr REL::ID OpenableDoor{ 73767 };
 
+	// std::uint8_t (TESObjectREFR*): an object's open state, from its base form's kind (doors,
+	// activators, containers...): 0 none, 1 open, 2 opening, 3 closed, 4 closing. Papyrus
+	// GetOpenState (ID 118317) returns it.
+	inline constexpr REL::ID GetOpenState{ 47134 };
+	// void (VM*, std::uint32_t stackID, TESObjectREFR*, bool open): Papyrus ObjectReference.SetOpen.
+	// Only the reference and the bool are read: when the open state says closed or closing (open) or
+	// open or opening (close), it opens or closes linked doors (63380) and sends the animation event
+	// "Open" or "Close" (63455). No lock, activation block or script is consulted.
+	inline constexpr REL::ID SetOpen{ 118464 };
+
 	// bool (TESObjectREFR*). Whether workshop mode treats the reference as the workshop's item, which
 	// is what gives the menu its "move" action: in the item table (InItemTable), and then (with the
 	// default [Workshop] settings bCycleSnapBehaviorOnEdit and bWorkshopSnapBehaviorSupportsUnsnapped)
@@ -362,19 +372,25 @@ namespace WSA::GameID
 	namespace FormType
 	{
 		inline constexpr std::uint8_t Activator = 0x1E;
+		inline constexpr std::uint8_t TalkingActivator = 0x1F;
 		inline constexpr std::uint8_t Armor = 0x22;
 		inline constexpr std::uint8_t Book = 0x23;
 		inline constexpr std::uint8_t Container = 0x24;
 		inline constexpr std::uint8_t Door = 0x25;
+		inline constexpr std::uint8_t Ingredient = 0x26;
 		inline constexpr std::uint8_t Light = 0x27;
 		inline constexpr std::uint8_t Misc = 0x28;
 		inline constexpr std::uint8_t Static = 0x29;
+		inline constexpr std::uint8_t StaticCollection = 0x2A;
 		inline constexpr std::uint8_t PackIn = 0x2B;
 		inline constexpr std::uint8_t MovableStatic = 0x2C;
+		inline constexpr std::uint8_t Flora = 0x2E;
 		inline constexpr std::uint8_t Furniture = 0x2F;
 		inline constexpr std::uint8_t Weapon = 0x30;
 		inline constexpr std::uint8_t Ammo = 0x31;
+		inline constexpr std::uint8_t Key = 0x35;
 		inline constexpr std::uint8_t Ingestible = 0x36;
+		inline constexpr std::uint8_t Note = 0x39;
 		inline constexpr std::uint8_t Terminal = 0x3E;
 		inline constexpr std::uint8_t GenericBaseForm = 0x41;
 		inline constexpr std::uint8_t Reference = 0x4A;  // TESObjectREFR (0x4B: actors)

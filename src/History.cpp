@@ -2,6 +2,7 @@
 
 #include "Engine.h"
 #include "GameIDs.h"
+#include "Keys.h"
 #include "MenuButton.h"
 #include "Settings.h"
 
@@ -11,9 +12,6 @@ namespace WSA::History
 	{
 		using Clock = std::chrono::steady_clock;
 		using Value = RE::Scaleform::GFx::Value;
-
-		// MenuControls::PerformInputProcessing, slot 1 of its vtable.
-		const REL::ID& kMenuControlsInput = RE::ID::MenuControls::PerformInputProcessing;
 
 		constexpr std::size_t kMaxEntries = 200;
 		constexpr std::size_t kMaxStacked = 64;
@@ -642,7 +640,7 @@ namespace WSA::History
 		// --- Keys ------------------------------------------------------------------------------------
 
 		// Ctrl+Z (undo), Ctrl+Y or Ctrl+Shift+Z (redo), or the bar's Undo and Redo buttons. The game's
-		// menu controls see the keys first (ProcessInput, below), and Z without Ctrl is the workshop
+		// menu controls see the keys first (the key hook, Keys.h), and Z without Ctrl is the workshop
 		// menu's previous category: the plugin stops the event there, so the menu never sees it, and
 		// asks for the undo or redo here.
 		enum Request : int
@@ -652,7 +650,6 @@ namespace WSA::History
 			kRedo
 		};
 		std::atomic<int> g_request{ kNone };
-		bool             g_inputHooked{ false };
 
 		// Without the input hook: the keys are read each frame (the menu still sees them).
 		bool g_zWasDown{ true };
@@ -675,7 +672,7 @@ namespace WSA::History
 		void Keys()
 		{
 			int request = g_request.exchange(kNone);
-			if (!g_inputHooked) {
+			if (!WSA::Keys::Installed()) {
 				const int polled = PolledRequest();
 				request = request != kNone ? request : polled;
 			}
@@ -706,43 +703,16 @@ namespace WSA::History
 			}
 		}
 
-		// The game's menu controls, once per frame with the frame's input events (a list). In workshop
-		// mode, a Z or Y key press with Ctrl held is stopped (status kStop: no menu handler sees it)
-		// until that key is released, and becomes an undo or redo request.
-		using ProcessInputFn = void (*)(void* a_controls, RE::InputEvent* a_head);
-		ProcessInputFn    g_processInput{ nullptr };
-		std::uint32_t     g_stopping{ 0 };  // keys (bit 1 Z, bit 2 Y) whose events are stopped until released
-		std::atomic<bool> g_inWorkshop{ false };
-
-		void ProcessInput(void* a_controls, RE::InputEvent* a_head)
+		// A Z or Y press with Ctrl held, in workshop mode (from the key hook): taken (the menu never sees
+		// it, until the key is released) and becomes an undo or redo request.
+		bool HistoryKey(std::uint32_t a_key)
 		{
 			const auto& s = Settings::Get();
-			if (s.enabled && s.history && g_inWorkshop.load()) {
-				for (auto* event = a_head; event; event = event->next) {
-					if (event->deviceType != RE::InputEvent::DeviceType::kKeyboard || event->eventType != RE::InputEvent::EventType::kButton) {
-						continue;
-					}
-					auto* const button = static_cast<RE::ButtonEvent*>(event);
-					const std::uint32_t bit = button->idCode == 'Z' ? 1U : button->idCode == 'Y' ? 2U : 0U;
-					if (!bit) {
-						continue;
-					}
-					const bool pressed = button->value > 0.0F && button->heldDownSecs == 0.0F;
-					if (pressed && Engine::KeyHeld(0x11)) {
-						g_stopping |= bit;
-						g_request.store(bit == 1U && !Engine::KeyHeld(0x10) ? kUndo : kRedo);
-					}
-					if (g_stopping & bit) {
-						event->status = RE::InputEvent::Status::kStop;
-						if (button->value == 0.0F) {
-							g_stopping &= ~bit;  // released
-						}
-					}
-				}
-			} else {
-				g_stopping = 0;
+			if (!s.enabled || !s.history || (a_key != 'Z' && a_key != 'Y') || !Engine::KeyHeld(0x11)) {
+				return false;
 			}
-			g_processInput(a_controls, a_head);
+			g_request.store(a_key == 'Z' && !Engine::KeyHeld(0x10) ? kUndo : kRedo);
+			return true;
 		}
 
 		// --- The Ctrl bar ----------------------------------------------------------------------------
@@ -1070,17 +1040,8 @@ namespace WSA::History
 		static REL::Relocation<std::uintptr_t> service{ GameID::WorkshopService };
 		g_service = reinterpret_cast<void*>(service.address());
 
-		// The keys: stopped before the workshop menu sees them. Another mod may hook the same slot;
-		// the plugin then calls through it.
-		REL::Relocation<std::uintptr_t> controls{ RE::VTABLE::MenuControls[0] };
-		const auto                       current = *reinterpret_cast<const std::uintptr_t*>(controls.address() + sizeof(void*));
-		if (current != kMenuControlsInput.address()) {
-			REX::INFO("The menu controls' input slot goes to {:#X}, not the game's function (ID {}): another mod hooks it; the plugin calls through it",
-				current, kMenuControlsInput.id());
-		}
-		g_processInput = reinterpret_cast<ProcessInputFn>(controls.write_vfunc(1, &ProcessInput));
-		g_inputHooked = true;
-		REX::INFO("History key hook installed (Ctrl+Z and Ctrl+Y no longer reach the workshop menu)");
+		// The keys: taken before the workshop menu sees them (or read each frame without the hook).
+		WSA::Keys::Add(&HistoryKey);
 		return true;
 	}
 
@@ -1113,7 +1074,6 @@ namespace WSA::History
 	{
 		const auto& s = Settings::Get();
 		if (!s.enabled || !s.history) {
-			g_inWorkshop.store(false);
 			g_listening.store(false);
 			TakeEvents();
 			// Switched off in play (OSF Settings): the history goes, and with it the panel and the bar.
@@ -1137,7 +1097,6 @@ namespace WSA::History
 			Clear();
 			TakeEvents();  // anything from before belongs to no session of ours
 		}
-		g_inWorkshop.store(workshop != nullptr);
 		if (!workshop) {
 			g_zWasDown = g_yWasDown = true;
 			g_request.store(kNone);

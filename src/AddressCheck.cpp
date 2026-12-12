@@ -126,6 +126,8 @@ namespace WSA::Address
 				{ GameID::OutpostStatus.id(), "scanner outpost test" },
 				{ GameID::GetSpaceship.id(), "TESObjectREFR::GetSpaceship" },
 				{ GameID::OpenableDoor.id(), "workshop openable door test" },
+				{ GameID::GetOpenState.id(), "TESObjectREFR open state" },
+				{ GameID::SetOpen.id(), "Papyrus ObjectReference.SetOpen" },
 				{ GameID::IsWorkshopItem.id(), "is workshop item" },
 				{ GameID::InItemTable.id(), "in workshop item table" },
 				{ GameID::SnapState.id(), "workshop snap state" },

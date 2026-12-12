@@ -12,14 +12,20 @@ namespace WSA::Selection
 	// patches nothing) if it isn't the expected call.
 	bool Install();
 
-	// Whether the object aimed at in workshop mode is a door the plugin lets you move (so E moves it).
-	bool AimedAtMovableDoor();
+	// Whether the object aimed at in workshop mode is a door (any door: its base form is a DOOR).
+	// Cheap enough for the key hook.
+	bool AimedAtDoor();
 
-	// Runs the workshop menu's "open" action on the door aimed at (if it opens in place).
-	void OpenAimedDoor();
+	// The open state of the door aimed at in workshop mode (1 open, 2 opening, 3 closed, 4 closing),
+	// or 0 when you don't aim at a door or it has none (it doesn't open).
+	std::uint8_t AimedDoorState();
 
-	// Drops the next move action the workshop menu sends (within a few seconds): the E release after
-	// a hold that opened a door.
+	// Opens the door aimed at, or closes it when it is open or opening, as Papyrus SetOpen does: its
+	// lock, an activation block (a terminal's or a script's) and its scripts don't count.
+	void ToggleAimedDoor();
+
+	// Drops the next move action the workshop menu sends (within a few seconds): the key's release
+	// after a hold that opened a door, or without the key hook, the press the menu saw.
 	void DropNextMove();
 
 	// Once per frame: when workshop mode ends (or another workshop's starts), gives back what was

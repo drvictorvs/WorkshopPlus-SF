@@ -188,6 +188,25 @@ namespace WSA::OSF
 			}
 		}
 
+		void ReadOpenDoorModifier(Settings& a_settings)
+		{
+			const auto option = ReadEnum("openDoorModifier");
+			if (!option) {
+				return;
+			}
+			if (*option == "shift") {
+				a_settings.openDoorModifier = 0x10;
+			} else if (*option == "ctrl") {
+				a_settings.openDoorModifier = 0x11;
+			} else if (*option == "alt") {
+				a_settings.openDoorModifier = 0x12;
+			} else if (*option == "hold") {
+				a_settings.openDoorModifier = 0;
+			} else {
+				REX::WARN("OSF Settings: unknown openDoorModifier option {}; keeping {:#04X}", *option, a_settings.openDoorModifier);
+			}
+		}
+
 		void ReadAutosave(Settings& a_settings)
 		{
 			const auto option = ReadEnum("autosaveOnWorkshop");
@@ -256,15 +275,19 @@ namespace WSA::OSF
 
 			// [Selection]
 			ReadBool("selectAnyObject", s.selectAnyObject);
-			ReadBool("holdToOpenDoor", s.holdToOpenDoor);
+			ReadBool("openDoors", s.openDoors);
+			ReadKey("openDoorKey", s.openDoorKey);
+			ReadOpenDoorModifier(s);
 			ReadFloat("openDoorHoldTime", s.openDoorHoldTime);
 			ReadString("openDoorLabel", s.openDoorLabel);
-			ReadKey("openDoorHoldKey", s.openDoorHoldKey);
+			ReadString("closeDoorLabel", s.closeDoorLabel);
 			ReadString("lockedMessage", s.lockedMessage);
 			ReadBool("releaseUnmoved", s.releaseUnmoved);
-			ReadBool("unlockShipModules", s.unlockShipModules);
 			ReadOtherWorkshops(s);
 			ReadBool("questObjects", s.questObjects);
+			ReadBool("workshopObjects", s.workshopObjects);
+			// In the Ships group since 0.23.0 (the same key as before).
+			ReadBool("unlockShipModules", s.unlockShipModules);
 
 			// [Outposts], [Ships], [Homes]: outpostStatics, shipStatics, homeStatics...
 			for (const auto place : { Settings::Place::Outpost, Settings::Place::Ship, Settings::Place::Home }) {
@@ -279,10 +302,10 @@ namespace WSA::OSF
 					  "scanner Decorate button {} (key {:#04X}, \"{}\"); history {} (Ctrl bar {}, panel {})",
 				s.enabled, s.workshopTemplate, s.removeMarkers, s.autosaveOnWorkshop, s.decorateKey, s.decorateButton, s.decorateButtonKey,
 				s.decorateLabel, s.history, s.historyBar, s.historyWindow);
-			REX::INFO("Selection from OSF Settings: any object {}, refusal message \"{}\", hold to open {} ({:.2f} s, key {:#04X}, \"{}\"), release unmoved {}, "
-					  "ship modules unlocked {}, other workshops' objects {} (0 never, 1 borrow, 2 take), quest objects {}",
-				s.selectAnyObject, s.lockedMessage, s.holdToOpenDoor, s.openDoorHoldTime, s.openDoorHoldKey, s.openDoorLabel, s.releaseUnmoved,
-				s.unlockShipModules, s.otherWorkshops, s.questObjects);
+			REX::INFO("Selection from OSF Settings: any object {}, refusal message \"{}\", door key {} (key {:#04X}, modifier {:#04X}; hold {:.2f} s; \"{}\" / \"{}\"), "
+					  "release unmoved {}, ship modules unlocked {}, other workshops' objects {} (0 never, 1 borrow, 2 take), quest objects {}, workshops {}",
+				s.selectAnyObject, s.lockedMessage, s.openDoors, s.openDoorKey, s.openDoorModifier, s.openDoorHoldTime, s.openDoorLabel, s.closeDoorLabel,
+				s.releaseUnmoved, s.unlockShipModules, s.otherWorkshops, s.questObjects, s.workshopObjects);
 			REX::INFO("  outposts {}; ships {}; homes {}", Settings::Describe(s.outpost), Settings::Describe(s.ship), Settings::Describe(s.home));
 			REX::INFO("Markers from OSF Settings: button {} (key {:#04X}, \"{}\" / \"{}\"), refusal warning {}",
 				s.markerButton, s.markerKey, s.markerKeepLabel, s.markerRemoveLabel, s.refusalWarning);

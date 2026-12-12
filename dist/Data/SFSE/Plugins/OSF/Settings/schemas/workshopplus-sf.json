@@ -231,37 +231,58 @@
         "hint": "In workshop mode (any workshop: ships, homes, outposts, the plugin's), objects that aren't the workshop's can be picked and moved like the items you built. Which kinds, in each place: the Outposts, Ships and Homes sections. Off: none anywhere."
       },
       {
-        "key": "holdToOpenDoor",
+        "key": "openDoors",
         "type": "bool",
-        "label": "Hold to open doors",
+        "label": "Door key",
         "default": true,
-        "hint": "Hold E on a door that E moves to open it instead; a hint button shows next to the E button."
+        "hint": "In workshop mode, Shift+E (the key and modifier below) opens the door you aim at, or closes it, whatever its lock, a terminal or its script says. An Open or Close button with the key on its key cap shows on the menu's bar while you aim at a door. E then never opens doors: it moves the doors you can move. Off: E opens doors that open in place, as in the game, except doors the plugin lets you move."
+      },
+      {
+        "key": "openDoorKey",
+        "type": "key",
+        "label": "Door key: key",
+        "default": "E",
+        "allowUnbound": false,
+        "hint": "E is the game's default for the workshop's confirm control. With a modifier, the menu never sees the key's press, so it doesn't move the door too."
+      },
+      {
+        "key": "openDoorModifier",
+        "type": "enum",
+        "label": "Door key: modifier",
+        "default": "shift",
+        "options": {
+          "shift": "Shift",
+          "ctrl": "Ctrl",
+          "alt": "Alt",
+          "hold": "None: hold the key"
+        },
+        "hint": "Held with the key. None: hold the key itself for the hold time below (the hold underline shows on the button's key cap); the move the key sends when released is dropped."
       },
       {
         "key": "openDoorHoldTime",
         "type": "float",
-        "label": "Hold time (seconds)",
+        "label": "Door key: hold time (seconds)",
         "default": 0.15,
         "min": 0.0,
         "max": 2.0,
         "step": 0.05,
-        "hint": "After a 0.2 s start delay, as the game's holds. The menu's other holds, such as Delete, keep their own timing."
+        "hint": "Only with no modifier. After a 0.2 s start delay, as the game's holds. The menu's other holds, such as Delete, keep their own timing."
       },
       {
         "key": "openDoorLabel",
         "type": "string",
-        "label": "Hold hint label",
+        "label": "Door key: Open label",
         "default": "$OPEN",
         "maxLength": 128,
-        "hint": "The hint button's label, shown with E and the game's hold underline on its key cap next to the E button while you aim at such a door. $OPEN is the game's own text in your language."
+        "hint": "The button's label while the door is closed. $OPEN is the game's own text in your language."
       },
       {
-        "key": "openDoorHoldKey",
-        "type": "key",
-        "label": "Hold key",
-        "default": "E",
-        "allowUnbound": false,
-        "hint": "The key held: E is the game's default for the workshop's confirm control. Change it if you moved that control to another key."
+        "key": "closeDoorLabel",
+        "type": "string",
+        "label": "Door key: Close label",
+        "default": "$CLOSE",
+        "maxLength": 128,
+        "hint": "The button's label while the door is open. $CLOSE is the game's own text in your language."
       },
       {
         "key": "lockedMessage",
@@ -277,13 +298,6 @@
         "label": "Release what you didn't move",
         "default": true,
         "hint": "An object you only looked at stops being the workshop's when you look at something else, if it hasn't moved. Off: every object you look at stays the workshop's (and can be stored, or scrapped)."
-      },
-      {
-        "key": "unlockShipModules",
-        "type": "bool",
-        "label": "Unlock ship modules and their built-in objects",
-        "default": false,
-        "hint": "WARNING: editing these crashed the game in testing. Use at your own risk, and save first. When on, a ship's modules (habs, cockpits, landing gear, on a parked ship too) and the objects a module comes with (a hab's walls, netting, screens and built-in furniture) can be picked like other objects, wherever the place's settings allow their kind. In ships, a hab's built-in objects also need Statics and Pieces of pack-ins turned on under Ships. Off: they can't be picked."
       },
       {
         "key": "otherWorkshops",
@@ -303,6 +317,13 @@
         "label": "Objects used by quests",
         "default": false,
         "hint": "WARNING: moving or removing an object a quest uses can break that quest, sometimes for good. Use at your own risk, and save first. On: objects a quest uses can be picked like other objects, wherever the place's settings allow their kind. Off: they can't be picked."
+      },
+      {
+        "key": "workshopObjects",
+        "type": "bool",
+        "label": "Other workshops themselves",
+        "default": false,
+        "hint": "WARNING: untested; moving another workshop's beacon or marker can move or break that workshop, its area and its links. Use at your own risk, and save first. On: other workshops themselves (outpost beacons, ship decoration markers and the like) can be picked, as objects of the workshop in use, borrowed or taken as Objects of other workshops says. Off: they can't be picked; the workshop in use is never picked."
       }
     ],
     "Outposts": [
@@ -316,7 +337,7 @@
       {
         "key": "outpostStatics",
         "type": "bool",
-        "label": "Statics (STAT)",
+        "label": "Statics (STAT, SCOL)",
         "default": true,
         "hint": "Walls, floors, rocks and other architecture are statics too, so aiming at the floor then selects the floor."
       },
@@ -367,7 +388,7 @@
         "type": "bool",
         "label": "Doors (DOOR)",
         "default": true,
-        "hint": "Doors that open in place. In workshop mode, E then moves a door instead of opening it (hold E to open it, see Selection). Off: E opens doors in workshop mode, as in the game."
+        "hint": "Doors that open in place. In workshop mode, E then moves a door (the door key, under Selection, opens it). Off: doors stay where they are."
       },
       {
         "key": "outpostLoadDoors",
@@ -381,7 +402,7 @@
         "type": "bool",
         "label": "Loose items",
         "default": true,
-        "hint": "Misc objects, books, weapons, armor, ammo, food and drink (MISC, BOOK, WEAP, ARMO, AMMO, ALCH)."
+        "hint": "Misc objects, books, weapons, armor, ammo, food and drink, keys, notes (MISC, BOOK, WEAP, ARMO, AMMO, ALCH, KEYM, NOTE, INGR)."
       },
       {
         "key": "outpostGeneric",
@@ -393,9 +414,9 @@
       {
         "key": "outpostActivators",
         "type": "bool",
-        "label": "Activators (ACTI)",
+        "label": "Activators (ACTI, TACT)",
         "default": false,
-        "hint": "WARNING: may crash the game. Untested: moving one can also break what its script does. Switches, buttons and other scripted objects. Workshops themselves are never selectable, and quest objects only with Objects used by quests (under Selection)."
+        "hint": "WARNING: may crash the game. Untested: moving one can also break what its script does. Switches, buttons and other scripted objects. Workshops themselves only with Other workshops themselves, and quest objects only with Objects used by quests (both under Selection)."
       },
       {
         "key": "outpostTerminals",
@@ -403,6 +424,13 @@
         "label": "Terminals (TERM)",
         "default": false,
         "hint": "WARNING: may crash the game. Untested: moving one can also break what its script does. Computer terminals."
+      },
+      {
+        "key": "outpostFlora",
+        "type": "bool",
+        "label": "Plants (FLOR)",
+        "default": false,
+        "hint": "Untested. Plants, those you can harvest too."
       }
     ],
     "Ships": [
@@ -411,14 +439,21 @@
         "type": "bool",
         "label": "Objects in ships",
         "default": true,
-        "hint": "Objects inside a ship (its own workshop mode, or any workshop that sees the ship's interior) that aren't its workshop items can be picked and moved, of the kinds below. A ship's modules and what they come with (a hab's walls, netting, screens and built-in furniture) stay locked unless you unlock them under Selection: moving them crashed the game. Turn this off if moving things in ships crashes your game."
+        "hint": "Objects inside a ship (its own workshop mode, or any workshop that sees the ship's interior) that aren't its workshop items can be picked and moved, of the kinds below. A ship's modules and what they come with (a hab's walls, netting, screens and built-in furniture) stay locked unless you unlock them below (Ship modules and what they come with): moving them crashed the game. Turn this off if moving things in ships crashes your game."
+      },
+      {
+        "key": "unlockShipModules",
+        "type": "bool",
+        "label": "Ship modules and what they come with",
+        "default": false,
+        "hint": "WARNING: editing these crashed the game in testing. Use at your own risk, and save first. On: a ship's modules (habs, cockpits, landing gear) and the objects a module comes with (a hab's walls, netting, screens and built-in furniture) can be picked like other objects, wherever they are (a parked ship's outside too) and the place's settings allow their kind. In ships, a hab's built-in objects also need Statics and Pieces of pack-ins turned on here. Off: they can't be picked."
       },
       {
         "key": "shipStatics",
         "type": "bool",
-        "label": "Statics (STAT)",
+        "label": "Statics (STAT, SCOL)",
         "default": false,
-        "hint": "WARNING: may crash the game. Statics in ships crashed the game when moved. The ones known to (placed by a ship's module or a pack-in) also need Unlock ship modules (under Selection) or Pieces of pack-ins; the others are untested. Walls, floors, rocks and other architecture are statics too, so aiming at the floor then selects the floor."
+        "hint": "WARNING: may crash the game. Statics in ships crashed the game when moved. The ones known to (placed by a ship's module or a pack-in) also need Ship modules and what they come with (under Ships) or Pieces of pack-ins; the others are untested. Walls, floors, rocks and other architecture are statics too, so aiming at the floor then selects the floor."
       },
       {
         "key": "shipMovableStatics",
@@ -439,7 +474,7 @@
         "type": "bool",
         "label": "Pieces of pack-ins",
         "default": false,
-        "hint": "WARNING: may crash the game. Editing these in a ship crashed the game every time; those a ship's module placed (a hab's built-in objects) also need Unlock ship modules, under Selection. The single objects a pack-in placed (one piece of a clutter set or prefab), rather than the group. Off: they can't be picked."
+        "hint": "WARNING: may crash the game. Editing these in a ship crashed the game every time; those a ship's module placed (a hab's built-in objects) also need Ship modules and what they come with, under Ships. The single objects a pack-in placed (one piece of a clutter set or prefab), rather than the group. Off: they can't be picked."
       },
       {
         "key": "shipFurniture",
@@ -467,7 +502,7 @@
         "type": "bool",
         "label": "Doors (DOOR)",
         "default": true,
-        "hint": "Doors that open in place. In workshop mode, E then moves a door instead of opening it (hold E to open it, see Selection). Off: E opens doors in workshop mode, as in the game."
+        "hint": "Doors that open in place. In workshop mode, E then moves a door (the door key, under Selection, opens it). Off: doors stay where they are."
       },
       {
         "key": "shipLoadDoors",
@@ -481,7 +516,7 @@
         "type": "bool",
         "label": "Loose items",
         "default": true,
-        "hint": "Misc objects, books, weapons, armor, ammo, food and drink (MISC, BOOK, WEAP, ARMO, AMMO, ALCH)."
+        "hint": "Misc objects, books, weapons, armor, ammo, food and drink, keys, notes (MISC, BOOK, WEAP, ARMO, AMMO, ALCH, KEYM, NOTE, INGR)."
       },
       {
         "key": "shipGeneric",
@@ -493,9 +528,9 @@
       {
         "key": "shipActivators",
         "type": "bool",
-        "label": "Activators (ACTI)",
+        "label": "Activators (ACTI, TACT)",
         "default": false,
-        "hint": "WARNING: may crash the game. Untested: moving one can also break what its script does. Switches, buttons and other scripted objects. Workshops themselves are never selectable, and quest objects only with Objects used by quests (under Selection)."
+        "hint": "WARNING: may crash the game. Untested: moving one can also break what its script does. Switches, buttons and other scripted objects. Workshops themselves only with Other workshops themselves, and quest objects only with Objects used by quests (both under Selection)."
       },
       {
         "key": "shipTerminals",
@@ -503,6 +538,13 @@
         "label": "Terminals (TERM)",
         "default": false,
         "hint": "WARNING: may crash the game. Untested: moving one can also break what its script does. Computer terminals."
+      },
+      {
+        "key": "shipFlora",
+        "type": "bool",
+        "label": "Plants (FLOR)",
+        "default": false,
+        "hint": "Untested. Plants, those you can harvest too."
       }
     ],
     "Homes and decorating": [
@@ -516,7 +558,7 @@
       {
         "key": "homeStatics",
         "type": "bool",
-        "label": "Statics (STAT)",
+        "label": "Statics (STAT, SCOL)",
         "default": true,
         "hint": "Walls, floors, rocks and other architecture are statics too, so aiming at the floor then selects the floor."
       },
@@ -567,7 +609,7 @@
         "type": "bool",
         "label": "Doors (DOOR)",
         "default": true,
-        "hint": "Doors that open in place. In workshop mode, E then moves a door instead of opening it (hold E to open it, see Selection). Off: E opens doors in workshop mode, as in the game."
+        "hint": "Doors that open in place. In workshop mode, E then moves a door (the door key, under Selection, opens it). Off: doors stay where they are."
       },
       {
         "key": "homeLoadDoors",
@@ -581,7 +623,7 @@
         "type": "bool",
         "label": "Loose items",
         "default": true,
-        "hint": "Misc objects, books, weapons, armor, ammo, food and drink (MISC, BOOK, WEAP, ARMO, AMMO, ALCH)."
+        "hint": "Misc objects, books, weapons, armor, ammo, food and drink, keys, notes (MISC, BOOK, WEAP, ARMO, AMMO, ALCH, KEYM, NOTE, INGR)."
       },
       {
         "key": "homeGeneric",
@@ -593,9 +635,9 @@
       {
         "key": "homeActivators",
         "type": "bool",
-        "label": "Activators (ACTI)",
+        "label": "Activators (ACTI, TACT)",
         "default": false,
-        "hint": "WARNING: may crash the game. Untested: moving one can also break what its script does. Switches, buttons and other scripted objects. Workshops themselves are never selectable, and quest objects only with Objects used by quests (under Selection)."
+        "hint": "WARNING: may crash the game. Untested: moving one can also break what its script does. Switches, buttons and other scripted objects. Workshops themselves only with Other workshops themselves, and quest objects only with Objects used by quests (both under Selection)."
       },
       {
         "key": "homeTerminals",
@@ -603,6 +645,13 @@
         "label": "Terminals (TERM)",
         "default": false,
         "hint": "WARNING: may crash the game. Untested: moving one can also break what its script does. Computer terminals."
+      },
+      {
+        "key": "homeFlora",
+        "type": "bool",
+        "label": "Plants (FLOR)",
+        "default": false,
+        "hint": "Untested. Plants, those you can harvest too."
       }
     ]
   }

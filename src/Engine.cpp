@@ -216,6 +216,12 @@ namespace WSA::Engine
 	{
 		switch (a_type) {
 		case GameID::FormType::Activator: return "activator";
+		case GameID::FormType::TalkingActivator: return "talking activator";
+		case GameID::FormType::Ingredient: return "ingredient";
+		case GameID::FormType::StaticCollection: return "static collection";
+		case GameID::FormType::Flora: return "flora";
+		case GameID::FormType::Key: return "key";
+		case GameID::FormType::Note: return "note";
 		case GameID::FormType::Armor: return "armor";
 		case GameID::FormType::Book: return "book";
 		case GameID::FormType::Container: return "container";

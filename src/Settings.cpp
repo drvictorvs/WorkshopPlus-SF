@@ -107,7 +107,7 @@ namespace WSA
 			{ a_rules.packInPieces, "pack-in pieces" }, { a_rules.furniture, "FURN" }, { a_rules.containers, "CONT" },
 			{ a_rules.lights, "LIGH" }, { a_rules.doors, "DOOR" }, { a_rules.loadDoors, "load doors" },
 			{ a_rules.activators, "ACTI" }, { a_rules.terminals, "TERM" }, { a_rules.looseItems, "loose items" },
-			{ a_rules.generic, "GBFM" }
+			{ a_rules.generic, "GBFM" }, { a_rules.flora, "FLOR" }
 		};
 		for (const auto& [on, name] : kinds) {
 			if (on) {
@@ -151,14 +151,22 @@ namespace WSA
 			{ "History", "fHistoryY", Kind::Float, &historyY },
 			{ "Selection", "sLockedMessage", Kind::String, &lockedMessage },
 			{ "Selection", "bSelectAnyObject", Kind::Bool, &selectAnyObject },
-			{ "Selection", "bHoldToOpenDoor", Kind::Bool, &holdToOpenDoor },
+			{ "Selection", "bOpenDoors", Kind::Bool, &openDoors },
+			{ "Selection", "iOpenDoorKey", Kind::Number, &openDoorKey },
+			{ "Selection", "iOpenDoorModifier", Kind::Number, &openDoorModifier },
 			{ "Selection", "fOpenDoorHoldTime", Kind::Float, &openDoorHoldTime },
 			{ "Selection", "sOpenDoorLabel", Kind::String, &openDoorLabel },
-			{ "Selection", "iOpenDoorHoldKey", Kind::Number, &openDoorHoldKey },
+			{ "Selection", "sCloseDoorLabel", Kind::String, &closeDoorLabel },
+			// Before 0.23.0: holding the key was the only way, on doors E moved.
+			{ "Selection", "bHoldToOpenDoor", Kind::Bool, &openDoors },
+			{ "Selection", "iOpenDoorHoldKey", Kind::Number, &openDoorKey },
 			{ "Selection", "bReleaseUnmoved", Kind::Bool, &releaseUnmoved },
+			{ "Ships", "bModules", Kind::Bool, &unlockShipModules },
+			// Before 0.23.0 the ship-module unlock was in [Selection].
 			{ "Selection", "bUnlockShipModules", Kind::Bool, &unlockShipModules },
 			{ "Selection", "iOtherWorkshops", Kind::Number, &otherWorkshops },
 			{ "Selection", "bQuestObjects", Kind::Bool, &questObjects },
+			{ "Selection", "bWorkshops", Kind::Bool, &workshopObjects },
 			// Before 0.16.0, [Selection] had one switch per kind for every place (statics and pack-ins
 			// in ships had their own); whichever line comes later in the file wins.
 			{ "Selection", "bSelectLooseItems", Kind::Bool, &outpost.looseItems, &ship.looseItems, &home.looseItems },

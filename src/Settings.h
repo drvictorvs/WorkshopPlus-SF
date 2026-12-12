@@ -57,11 +57,13 @@ namespace WSA
 		// 0 = none). Its name is added to the label.
 		std::uint32_t decorateButtonKey{ 0x4A };
 
-		// [Selection] (cont.) Objects that moving crashed the game with can't be picked unless you
-		// unlock them: a ship's modules and what a module places (unlockShipModules, anywhere), and the
-		// pieces of a pack-in (each place's packInPieces). When the plugin refuses an action (delete of
-		// an object you don't aim at), it shows this message (a $ key is the game's text; empty: none).
-		bool        unlockShipModules{ false };
+		// Objects that moving crashed the game with can't be picked unless you unlock them: a ship's
+		// modules and what a module places ([Ships] bModules; it applies wherever they are, a parked
+		// ship's outside too), and the pieces of a pack-in (each place's packInPieces).
+		bool unlockShipModules{ false };
+
+		// [Selection] (cont.) When the plugin refuses an action (delete of an object you don't aim at),
+		// it shows this message (a $ key is the game's text; empty: none).
 		std::string lockedMessage{ "You can't edit this object." };
 
 		// [History]
@@ -81,14 +83,17 @@ namespace WSA
 		// [Selection]
 		// In workshop mode, objects that aren't the workshop's can be picked and moved.
 		bool selectAnyObject{ true };
-		// In workshop mode, holding E on a door that E moves opens it instead (a hold label on the E
-		// button); the hold takes this many seconds after the button's own short start delay.
-		bool        holdToOpenDoor{ true };
-		float       openDoorHoldTime{ 0.15f };
-		std::string openDoorLabel{ "$OPEN" };
-		// The key held (a Windows virtual-key code; 0x45 = E, the game's default for the workshop's
-		// confirm control).
-		std::uint32_t openDoorHoldKey{ 0x45 };
+		// In workshop mode, a key opens or closes the door you aim at, whatever its lock, a terminal or a
+		// script says (an Open or Close button on the menu's bar shows the key); E never opens doors, so
+		// it moves the doors you can move. The key (a Windows virtual-key code; 0x45 = E) with a
+		// modifier held (0x10 Shift, 0x11 Ctrl, 0x12 Alt); modifier 0: hold the key instead, for this
+		// many seconds after the game's own short start delay.
+		bool          openDoors{ true };
+		std::uint32_t openDoorKey{ 0x45 };
+		std::uint32_t openDoorModifier{ 0x10 };
+		float         openDoorHoldTime{ 0.15f };
+		std::string   openDoorLabel{ "$OPEN" };
+		std::string   closeDoorLabel{ "$CLOSE" };
 		// Objects you only looked at stop being the workshop's when you look away.
 		bool releaseUnmoved{ true };
 		// Objects of another workshop in reach of the one in use (overlapping outposts, a decorate
@@ -100,6 +105,9 @@ namespace WSA
 		// WARNING: objects a quest uses (quest aliases) can be picked; moving or removing one can break
 		// that quest.
 		bool questObjects{ false };
+		// WARNING: other workshops themselves (outpost beacons, ship decoration markers, other
+		// workshop references) can be picked, as objects of the workshop in use.
+		bool workshopObjects{ false };
 
 		// [Outposts], [Ships], [Homes]: which objects can be picked, by where the workshop in use is.
 		// Ships: a ship's own workshop, or anything inside a ship. Outposts: an outpost's beacon.
@@ -107,7 +115,7 @@ namespace WSA
 		struct PlaceRules
 		{
 			bool objects{ true };         // any of the below
-			bool statics{ true };         // STAT (walls, floors and other architecture too)
+			bool statics{ true };         // STAT and SCOL (walls, floors and other architecture too)
 			bool movableStatics{ true };  // MSTT
 			bool packIns{ true };         // PKIN references (a prefab group placed as one)
 			bool packInPieces{ false };   // the objects a pack-in spawned (locked otherwise)
@@ -116,10 +124,11 @@ namespace WSA
 			bool lights{ true };          // LIGH
 			bool doors{ true };           // DOOR that opens in place
 			bool loadDoors{ false };      // DOOR to another location
-			bool activators{ false };     // ACTI (switches, buttons, scripted objects)
+			bool activators{ false };     // ACTI and TACT (switches, buttons, scripted objects)
 			bool terminals{ false };      // TERM
-			bool looseItems{ true };      // MISC, BOOK, WEAP, ARMO, AMMO, ALCH
+			bool looseItems{ true };      // MISC, BOOK, WEAP, ARMO, AMMO, ALCH, KEYM, NOTE, INGR
 			bool generic{ true };         // GBFM
+			bool flora{ false };          // FLOR (plants, harvestable ones too)
 		};
 		enum class Place
 		{
@@ -185,5 +194,6 @@ namespace WSA
 		{ "bTerminals", &Settings::PlaceRules::terminals },
 		{ "bLooseItems", &Settings::PlaceRules::looseItems },
 		{ "bGeneric", &Settings::PlaceRules::generic },
+		{ "bFlora", &Settings::PlaceRules::flora },
 	};
 }

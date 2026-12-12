@@ -1,8 +1,10 @@
 #include "MenuTick.h"
 
 #include "DoorHold.h"
+#include "Engine.h"
 #include "GameIDs.h"
 #include "History.h"
+#include "Keys.h"
 #include "MarkerButton.h"
 #include "MarkerMenu.h"
 #include "OSF.h"
@@ -29,6 +31,7 @@ namespace WSA::MenuTick
 		{
 			// Values changed in OSF Settings, on the game thread before the parts below read them.
 			OSF::ApplyChanges();
+			Keys::SetInWorkshop(Engine::WorkshopInUse() != nullptr);
 			if (g_scanner) {
 				Scanner::Update();
 				MarkerButton::Update();
@@ -98,7 +101,7 @@ namespace WSA::MenuTick
 		auto& trampoline = REL::GetTrampoline();
 		trampoline.write_call<5>(GameID::kAdvanceMenusA.function.address() + GameID::kAdvanceMenusA.offset, &AdvanceMenusA);
 		trampoline.write_call<5>(GameID::kAdvanceMenusB.function.address() + GameID::kAdvanceMenusB.offset, &AdvanceMenusB);
-		REX::INFO("Menu hooks installed (workshop markers {}, hold to open {}, scanner Decorate button {}, history {})", a_scanner,
+		REX::INFO("Menu hooks installed (workshop markers {}, door key {}, scanner Decorate button {}, history {})", a_scanner,
 			a_doorHold, g_scannerButton, g_history);
 		return true;
 	}

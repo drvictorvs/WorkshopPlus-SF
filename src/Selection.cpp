@@ -100,6 +100,7 @@ namespace WSA::Selection
 			namespace T = GameID::FormType;
 			switch (a_type) {
 			case T::Static:
+			case T::StaticCollection:
 				return a_rules.statics;
 			case T::MovableStatic:
 				return a_rules.movableStatics;
@@ -114,6 +115,7 @@ namespace WSA::Selection
 			case T::Door:
 				return a_rules.doors || a_rules.loadDoors;  // which of the two: see Refusal
 			case T::Activator:
+			case T::TalkingActivator:
 				return a_rules.activators;
 			case T::Terminal:
 				return a_rules.terminals;
@@ -123,9 +125,14 @@ namespace WSA::Selection
 			case T::Weapon:
 			case T::Ammo:
 			case T::Ingestible:
+			case T::Key:
+			case T::Note:
+			case T::Ingredient:
 				return a_rules.looseItems;
 			case T::GenericBaseForm:
 				return a_rules.generic;
+			case T::Flora:
+				return a_rules.flora;
 			default:
 				return false;
 			}
@@ -144,8 +151,10 @@ namespace WSA::Selection
 			if (!base) {
 				return "kind of object";
 			}
-			// Other workshops (outpost beacons, ship decoration markers) are activators.
-			if (Engine::HasExtra(a_ref, GameID::kExtraWorkshop)) {
+			// Other workshops (outpost beacons, ship decoration markers) are activators: only with
+			// bWorkshops, whatever kind they are.
+			const bool otherWorkshop = Engine::HasExtra(a_ref, GameID::kExtraWorkshop);
+			if (otherWorkshop && !Settings::Get().workshopObjects) {
 				return "a workshop";
 			}
 			const auto& rules = RulesFor(a_ref, a_workshop);
@@ -156,7 +165,7 @@ namespace WSA::Selection
 			// workshop it was built in is removed, only the plugin offers it. Not workshops themselves.
 			const bool built = Engine::FormID(a_ref) >= 0xFF000000 && !Engine::HasExtra(a_ref, GameID::kExtraWorkshop) &&
 			                   Engine::FormID(base) != Settings::Get().workshopTemplate;
-			if (!built && !AllowedType(Engine::FormType(base), rules)) {
+			if (!built && !otherWorkshop && !AllowedType(Engine::FormType(base), rules)) {
 				return "kind of object";
 			}
 			if (!built && Engine::FormType(base) == GameID::FormType::Door && !(Engine::IsLoadDoor(a_ref) ? rules.loadDoors : rules.doors)) {
@@ -467,6 +476,25 @@ namespace WSA::Selection
 			return a_action == GameID::kActionMove || a_action == GameID::kActionMoveItem || a_action == GameID::kActionMoveItemAlt;
 		}
 
+		// The door key (bOpenDoors) opens and closes doors in workshop mode.
+		bool DoorKeyOn()
+		{
+			const auto& s = Settings::Get();
+			return s.enabled && s.openDoors;
+		}
+
+		bool IsDoor(RE::TESObjectREFR* a_ref)
+		{
+			auto* const base = a_ref ? Engine::BaseObject(a_ref) : nullptr;
+			return base && Engine::FormType(base) == GameID::FormType::Door;
+		}
+
+		std::uint8_t OpenState(RE::TESObjectREFR* a_ref)
+		{
+			static REL::Relocation<std::uint8_t (*)(RE::TESObjectREFR*)> openState{ GameID::GetOpenState };
+			return a_ref ? openState(a_ref) : std::uint8_t{ 0 };
+		}
+
 		// Debug log of each action the workshop menu sends (E and the other buttons), with the object
 		// you aim at; for a move, everything known about the object (Describe), logged before the game
 		// acts on it, so a crash log's last line names what was moved.
@@ -515,7 +543,8 @@ namespace WSA::Selection
 			return handle == a_handle;
 		}
 
-		// Set when a hold opened a door: the move the E button sends when released is dropped.
+		// Set when the door key acted while the menu saw the key (a hold, or no key hook): the move the
+		// key sends is dropped.
 		std::optional<std::chrono::steady_clock::time_point> g_dropMove;
 
 		std::uint64_t ActionReceived(void* a_event)
@@ -525,11 +554,17 @@ namespace WSA::Selection
 				const auto action = *reinterpret_cast<const std::uint32_t*>(reinterpret_cast<std::uintptr_t>(a_event) + GameID::Offset::MenuAction);
 				const bool move = action == GameID::kActionMove || action == GameID::kActionMoveItem || action == GameID::kActionMoveItemAlt;
 				const bool recent = std::chrono::steady_clock::now() - *g_dropMove < std::chrono::seconds(3);
-				if (move) {
+				// Only a move of the door you aim at: on a door E doesn't move, no move follows, and the
+				// next move of something else must go through.
+				static REL::Relocation<std::uint32_t*> pickHandle{ GameID::PickHandle };
+				const auto                             aimed = Engine::FromHandle(*pickHandle);
+				if (move || !aimed || !IsDoor(aimed.get())) {
 					g_dropMove.reset();
+				}
+				if (move && aimed && IsDoor(aimed.get())) {
 					if (recent) {
 						if (Debug()) {
-							REX::INFO("Dropped action {:#x}: E was held to open the door", action);
+							REX::INFO("Dropped action {:#x}: the door key opened or closed the door", action);
 						}
 						return 0;
 					}
@@ -598,12 +633,17 @@ namespace WSA::Selection
 			return rules.objects && (Engine::IsLoadDoor(a_ref) ? rules.loadDoors : rules.doors);
 		}
 
-		// The menu offers "open" for doors that open in place, and "open" takes E. A movable door is
-		// not openable to the menu (its action list and its label).
+		// The menu offers "open" for doors that open in place, and "open" takes E. With the door key no
+		// door is openable to the menu (its action list and its label: E then moves the doors you can
+		// move, and says nothing on the others); without it, a movable door isn't. Other objects the
+		// game lets you activate in workshop mode keep it.
 		bool OpenableInMenu(RE::TESObjectREFR* a_ref)
 		{
 			const bool openable = g_openableDoor(a_ref);
 			LogMenuObject(a_ref, openable);
+			if (openable && DoorKeyOn() && IsDoor(a_ref)) {
+				return false;
+			}
 			return openable && !MovableDoor(a_ref);
 		}
 
@@ -688,6 +728,20 @@ namespace WSA::Selection
 				}
 			}
 
+			// A door the door key can open or close, refused here or by the game (a lock or crash risk,
+			// a quest, the place's rules, or an activation block such as a terminal's): pickable all the
+			// same, without making it the workshop's object, so the key reaches it. E stays a move only
+			// where the door can be moved (a locked one gets the refusal message). As with any object
+			// the game accepts without it being an item, the menu's delete target stays the object
+			// selected before; the delete guard above refuses that.
+			// Not load doors, which the game never picks (they don't open in place), and not the open
+			// state: the filter runs on job threads, and that reads the door's animation graph (the menu
+			// tick asks it, for the button).
+			if (!accepted && DoorKeyOn() && IsDoor(a_ref) && !Engine::IsLoadDoor(a_ref) && a_ref != Engine::GetPlayer() &&
+				!Engine::IsDeleted(a_ref) && !Engine::IsDisabled(a_ref)) {
+				accepted = true;
+			}
+
 			if (accepted) {
 				g_hovered = Engine::FormID(a_ref);
 			}
@@ -746,8 +800,8 @@ namespace WSA::Selection
 
 			g_actionHandler = reinterpret_cast<ActionHandler>(GameID::MenuActionHandler.address());
 
-			// For hold to open (dropping the move sent on release) and the detailed log. In whatever the
-			// settings say, as hold to open can be switched on in play (OSF Settings); otherwise it only
+			// For the door key (dropping the move the key sends when the menu saw it) and the detailed log.
+			// In whatever the settings say, as the door key can be switched on in play (OSF Settings); otherwise it only
 			// passes the action on.
 			if (IsCallTo(GameID::kActionCall, GameID::MenuActionHandler) &&
 				IsJumpTo(GameID::kActionSinkJump, GameID::MenuActionHandler)) {
@@ -759,33 +813,38 @@ namespace WSA::Selection
 		return true;
 	}
 
-	bool AimedAtMovableDoor()
+	bool AimedAtDoor()
 	{
 		static REL::Relocation<std::uint32_t*> pickHandle{ GameID::PickHandle };
 		const auto ref = Engine::FromHandle(*pickHandle);
-		return ref && MovableDoor(ref.get());
+		return ref && IsDoor(ref.get());
 	}
 
-	void OpenAimedDoor()
+	std::uint8_t AimedDoorState()
 	{
 		static REL::Relocation<std::uint32_t*> pickHandle{ GameID::PickHandle };
 		const auto ref = Engine::FromHandle(*pickHandle);
-		if (!ref || !g_openableDoor || !g_actionHandler || !g_openableDoor(ref.get())) {
+		return ref && IsDoor(ref.get()) ? OpenState(ref.get()) : std::uint8_t{ 0 };
+	}
+
+	void ToggleAimedDoor()
+	{
+		static REL::Relocation<std::uint32_t*> pickHandle{ GameID::PickHandle };
+		const auto ref = Engine::FromHandle(*pickHandle);
+		if (!ref || !IsDoor(ref.get())) {
 			return;
 		}
-		// The menu's action event: the handler reads only the action (at Offset::MenuAction).
-		struct ActionEvent
-		{
-			std::uint64_t pad0{ 0 };
-			std::uint32_t action{ 0 };
-			std::uint32_t pad1{ 0 };
-			std::uint64_t pad2[6]{};
-		} event;
-		event.action = GameID::kActionOpen;
-		if (Debug()) {
-			REX::INFO("Hold: opening {:08X}", Engine::FormID(ref.get()));
+		const auto state = OpenState(ref.get());
+		if (state == 0) {
+			return;
 		}
-		g_actionHandler(&event);
+		// Papyrus ObjectReference.SetOpen: reads only the reference and the bool.
+		using SetOpen = void (*)(void* a_vm, std::uint32_t a_stackID, RE::TESObjectREFR* a_ref, bool a_open);
+		static REL::Relocation<SetOpen> setOpen{ GameID::SetOpen };
+		const bool                      open = state != 1 && state != 2;
+		REX::INFO("Door key: {} {:08X} (open state {}){}", open ? "opening" : "closing", Engine::FormID(ref.get()), state,
+			g_openableDoor && !g_openableDoor(ref.get()) ? "; the game doesn't let it open here (an activation block)" : "");
+		setOpen(nullptr, 0, ref.get(), open);
 	}
 
 	void DropNextMove() { g_dropMove = std::chrono::steady_clock::now(); }
