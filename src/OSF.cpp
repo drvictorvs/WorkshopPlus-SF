@@ -200,6 +200,8 @@ namespace WSA::OSF
 				a_settings.openDoorModifier = 0x11;
 			} else if (*option == "alt") {
 				a_settings.openDoorModifier = 0x12;
+			} else if (*option == "none") {
+				a_settings.openDoorModifier = Settings::kNoDoorModifier;
 			} else if (*option == "hold") {
 				a_settings.openDoorModifier = 0;
 			} else {

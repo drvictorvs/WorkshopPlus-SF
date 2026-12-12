@@ -164,16 +164,17 @@ namespace WSA::MenuButton
 			return fail("no PCButton_mc.ButtonInstance_mc");
 		}
 		if (cap.GetMember("PCButton_tf", &field) && field.IsObject() && field.GetMember("text", &text) && text.IsString() &&
-			a_key == text.GetString()) {
+			a_key == text.GetString() && a_hold == _keyHold) {
 			return;
 		}
 		const Value key(a_key.c_str());
 		if (!cap.Invoke("SetText", nullptr, &key, 1)) {
 			return fail("SetText failed");
 		}
-		if (a_hold) {
-			cap.SetMember("holdArrowVisible", Value(true));  // PCButton's public setter: the hold underline
-		}
+		// PCButton's public setter: the hold underline. Written either way, so switching the door key
+		// from hold to a press in play takes it off again.
+		cap.SetMember("holdArrowVisible", Value(a_hold));
+		_keyHold = a_hold;
 		// Lay the key cap and label out again, as the button does when its key changes.
 		const Value alignment("alignment"), background("background");
 		button.Invoke("invalidate", nullptr, &alignment, 1);

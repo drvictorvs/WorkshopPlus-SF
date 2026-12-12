@@ -262,9 +262,10 @@
           "shift": "Shift",
           "ctrl": "Ctrl",
           "alt": "Alt",
+          "none": "None",
           "hold": "None: hold the key"
         },
-        "hint": "Held with the key. None: hold the key itself for the hold time below (the hold underline shows on the button's key cap); the move the key sends when released is dropped."
+        "hint": "Held with the key. None: a plain press of the key, for a key the workshop menu doesn't use (with E, E never moves doors). None: hold the key: hold it for the hold time below (the hold underline shows on the button's key cap); the move the key sends when released is dropped."
       },
       {
         "key": "openDoorHoldTime",
@@ -274,7 +275,7 @@
         "min": 0.0,
         "max": 2.0,
         "step": 0.05,
-        "hint": "Only with no modifier. After a 0.2 s start delay, as the game's holds. The menu's other holds, such as Delete, keep their own timing."
+        "hint": "Only with None: hold the key. After a 0.2 s start delay, as the game's holds. The menu's other holds, such as Delete, keep their own timing."
       },
       {
         "key": "openDoorLabel",

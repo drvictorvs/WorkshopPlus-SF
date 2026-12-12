@@ -20,7 +20,7 @@ namespace WSA::DoorHold
 		// The key was pressed with its modifier on a door (from the key hook); the tick acts on it.
 		std::atomic<bool> g_pressed{ false };
 
-		// Hold mode (no modifier): the current press of the key, when it went down, whether it started
+		// Hold mode (modifier 0): the current press of the key, when it went down, whether it started
 		// on a door, and whether it already acted.
 		bool              g_down{ false };
 		bool              g_onDoor{ false };
@@ -38,7 +38,10 @@ namespace WSA::DoorHold
 			return s.enabled && s.openDoors;
 		}
 
-		bool Combo() { return Settings::Get().openDoorModifier != 0; }
+		// How the key acts: with a modifier held, a plain press (kNoDoorModifier) or held (0).
+		bool Hold() { return Settings::Get().openDoorModifier == 0; }
+		bool Press() { return Settings::Get().openDoorModifier == Settings::kNoDoorModifier; }
+		bool Combo() { return !Hold() && !Press(); }
 
 		const char* ModifierName(std::uint32_t a_key)
 		{
@@ -60,7 +63,7 @@ namespace WSA::DoorHold
 			}
 		}
 
-		// What the key cap says: "Shift+E", or the key alone when it is held.
+		// What the key cap says: "Shift+E", or the key alone when it is pressed or held.
 		std::string KeyCap()
 		{
 			const auto& s = Settings::Get();
@@ -91,12 +94,12 @@ namespace WSA::DoorHold
 			return function;
 		}
 
-		// From the key hook: the key with its modifier held, on a door. The menu never sees that press,
-		// so it doesn't move the door too.
+		// From the key hook: the key with its modifier held, or pressed alone (kNoDoorModifier), on a
+		// door. The menu never sees that press, so it doesn't move the door too.
 		bool DoorKey(std::uint32_t a_key)
 		{
 			const auto& s = Settings::Get();
-			if (!On() || !Combo() || a_key != s.openDoorKey || !Engine::KeyHeld(s.openDoorModifier) || !Selection::AimedAtDoor()) {
+			if (!On() || Hold() || a_key != s.openDoorKey || (Combo() && !Engine::KeyHeld(s.openDoorModifier)) || !Selection::AimedAtDoor()) {
 				return false;
 			}
 			g_pressed.store(true);
@@ -136,7 +139,7 @@ namespace WSA::DoorHold
 			const bool  down = Engine::KeyHeld(s.openDoorKey);
 			const bool  pressed = down && !g_keyWasDown;
 			g_keyWasDown = down;
-			if (pressed && a_aimed && Engine::KeyHeld(s.openDoorModifier)) {
+			if (pressed && a_aimed && (Press() || Engine::KeyHeld(s.openDoorModifier))) {
 				Selection::ToggleAimedDoor();
 				Selection::DropNextMove();
 			}
@@ -173,7 +176,7 @@ namespace WSA::DoorHold
 		if (g_pressed.exchange(false) && aimed) {
 			Selection::ToggleAimedDoor();
 		}
-		if (!Combo()) {
+		if (Hold()) {
 			TrackHold(aimed);
 		} else if (!Keys::Installed()) {
 			PollCombo(aimed);
@@ -184,7 +187,7 @@ namespace WSA::DoorHold
 		if ((aimed || g_hint.Made()) && g_hint.Ensure(root, label, Function())) {
 			g_hint.SetLabel(label);
 			g_hint.Set(root, aimed, aimed);
-			g_hint.SetKey(root, KeyCap(), !Combo());
+			g_hint.SetKey(root, KeyCap(), Hold());
 		}
 	}
 }

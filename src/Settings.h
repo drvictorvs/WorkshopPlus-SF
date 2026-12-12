@@ -87,8 +87,10 @@ namespace WSA
 		// In workshop mode, a key opens or closes the door you aim at, whatever its lock, a terminal or a
 		// script says (an Open or Close button on the menu's bar shows the key); E never opens doors, so
 		// it moves the doors you can move. The key (a Windows virtual-key code; 0x45 = E) with a
-		// modifier held (0x10 Shift, 0x11 Ctrl, 0x12 Alt); modifier 0: hold the key instead, for this
+		// modifier held (0x10 Shift, 0x11 Ctrl, 0x12 Alt); modifier 0xFF (kNoDoorModifier): a plain
+		// press, for a key the workshop menu doesn't use; modifier 0: hold the key instead, for this
 		// many seconds after the game's own short start delay.
+		static constexpr std::uint32_t kNoDoorModifier{ 0xFF };
 		bool          openDoors{ true };
 		std::uint32_t openDoorKey{ 0x45 };
 		std::uint32_t openDoorModifier{ 0x10 };
