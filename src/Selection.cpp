@@ -42,6 +42,88 @@ namespace WSA::Selection
 		std::vector<Adopted> g_adopted;
 		std::uint32_t        g_calls{ 0 };
 
+		// Every object the plugin linked to the workshop in use this session, whatever happens to it
+		// at the end (read on job threads by the pack-in group hook).
+		std::shared_mutex                 g_linkedLock;
+		std::unordered_set<std::uint32_t> g_linked;
+		std::uint32_t                     g_linkedWorkshop{ 0 };
+
+		void NoteLinked(std::uint32_t a_formID, std::uint32_t a_workshopID)
+		{
+			std::unique_lock lock(g_linkedLock);
+			if (g_linkedWorkshop != a_workshopID) {
+				g_linked.clear();
+				g_linkedWorkshop = a_workshopID;
+			}
+			g_linked.insert(a_formID);
+		}
+
+		bool LinkedThisSession(std::uint32_t a_formID, std::uint32_t a_workshopID)
+		{
+			std::shared_lock lock(g_linkedLock);
+			return g_linkedWorkshop == a_workshopID && g_linked.contains(a_formID);
+		}
+
+		void ForgetLinked()
+		{
+			std::unique_lock lock(g_linkedLock);
+			g_linked.clear();
+			g_linkedWorkshop = 0;
+		}
+
+		// A reference the workshop in use should hold on its own, outside any pack-in group: one the
+		// plugin linked this session, or a ship part's piece (blueprint part origin data), which the game
+		// never makes a workshop's item (so any linked to a workshop is the plugin's, from this session
+		// or one before).
+		bool Ungrouped(RE::TESObjectREFR* a_ref)
+		{
+			auto* const workshop = Engine::WorkshopInUse();
+			if (!workshop || Engine::OwningWorkshop(a_ref) != workshop) {
+				return false;
+			}
+			return LinkedThisSession(Engine::FormID(a_ref), Engine::FormID(workshop)) ||
+			       Engine::HasExtra(a_ref, GameID::kExtraBlueprintPartOrigin);
+		}
+
+		// The pack-in group detour (GameID::PackInGroup): no group for those, so each is a single
+		// object to the item table, the pick, the highlight, the menu, moving and removing.
+		using GroupFn = bool (*)(RE::TESObjectREFR* a_ref, void* a_members, bool a_flag);
+		GroupFn g_group{ nullptr };
+
+		bool PackInGroup(RE::TESObjectREFR* a_ref, void* a_members, bool a_flag)
+		{
+			if (a_ref && Ungrouped(a_ref)) {
+				return false;
+			}
+			return g_group(a_ref, a_members, a_flag);
+		}
+
+		bool InstallGroupHook()
+		{
+			// The function's first five bytes (mov [rsp+8], rbx) run from a copy, then the rest.
+			static constexpr std::array<std::uint8_t, 5> kPrologue{ 0x48, 0x89, 0x5C, 0x24, 0x08 };
+			const auto                                    target = GameID::PackInGroup.address();
+			if (std::memcmp(reinterpret_cast<const void*>(target), kPrologue.data(), kPrologue.size()) != 0) {
+				REX::ERROR("The workshop pack-in group function (ID {}) doesn't start as expected (another mod may hook it); pieces of one pack-in the "
+						   "plugin links can become one item",
+					GameID::PackInGroup.id());
+				return false;
+			}
+			auto&       trampoline = REL::GetTrampoline();
+			auto* const stub = static_cast<std::uint8_t*>(trampoline.allocate(kPrologue.size() + 14));
+			std::memcpy(stub, kPrologue.data(), kPrologue.size());
+			// jmp qword ptr [rip+0] to the instruction after the copied ones
+			stub[5] = 0xFF;
+			stub[6] = 0x25;
+			std::memset(stub + 7, 0, 4);
+			const std::uintptr_t back = target + kPrologue.size();
+			std::memcpy(stub + 11, &back, sizeof(back));
+			g_group = reinterpret_cast<GroupFn>(stub);
+			trampoline.write_jmp<5>(target, &PackInGroup);
+			REX::INFO("Pack-in group hook installed (objects the plugin links are single objects to the workshop)");
+			return true;
+		}
+
 		std::unordered_set<std::uint32_t> g_loggedRefusals;
 		std::unordered_map<std::uint32_t, std::uint32_t> g_menuStates;  // last logged state per object
 
@@ -675,6 +757,8 @@ namespace WSA::Selection
 					auto* const previous = Engine::OwningWorkshop(a_ref);
 					const bool  ofAnother = previous && !Engine::IsDeleted(previous);  // a live workshop's item (Refusal allowed it)
 					const bool  borrowed = ofAnother && s.otherWorkshops == 1;
+					// Noted before the rebuild, so the table holds it as a single object (PackInGroup).
+					NoteLinked(Engine::FormID(a_ref), Engine::FormID(workshop));
 					Engine::SetOwningWorkshop(a_ref, workshop);
 					Engine::RebuildItemTable(workshop);
 					accepted = g_filter(a_unused, a_engine, a_ref, a_unused2);
@@ -745,6 +829,14 @@ namespace WSA::Selection
 			if (handle != seen) {
 				seen = handle;
 				const auto ref = Engine::FromHandle(handle);
+				if (ref && Debug()) {
+					static REL::Relocation<RefTest> inTable{ GameID::InItemTable };
+					auto* const                     base = Engine::BaseObject(ref.get());
+					REX::INFO("Pick: {:08X} \"{}\" (base {:08X}, type {:#04X}): workshop's {}, item test {}, in item table {}, linked by the plugin {}, single {}",
+						Engine::FormID(ref.get()), Engine::DisplayName(ref.get()), base ? Engine::FormID(base) : 0, base ? Engine::FormType(base) : 0,
+						Engine::OwningWorkshop(ref.get()) == a_workshop, isItem(ref.get()), inTable(ref.get()),
+						LinkedThisSession(Engine::FormID(ref.get()), Engine::FormID(a_workshop)), Ungrouped(ref.get()));
+				}
 				// Linked to the workshop in use (the game's own items too, after a rebuild), not active.
 				waiting = ref && Engine::OwningWorkshop(ref.get()) == a_workshop && !isItem(ref.get());
 				since = now;
@@ -786,6 +878,7 @@ namespace WSA::Selection
 			std::scoped_lock lock(g_adoptedLock);
 			EndSession(session);
 		}
+		ForgetLinked();
 		session = current;
 	}
 
@@ -797,6 +890,7 @@ namespace WSA::Selection
 		g_filter = reinterpret_cast<Filter>(GameID::PickFilter.address());
 		REL::GetTrampoline().write_call<5>(Address(GameID::kPickFilter), &PickFilter);
 		REX::INFO("Selection hook installed");
+		InstallGroupHook();
 
 		// Without these, doors can still be picked, but E opens them.
 		if (IsCallTo(GameID::kMenuActions, GameID::OpenableDoor) && IsCallTo(GameID::kMenuLabel, GameID::OpenableDoor)) {

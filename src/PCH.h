@@ -9,6 +9,7 @@
 #include <array>
 #include <atomic>
 #include <bitset>
+#include <shared_mutex>
 #include <chrono>
 #include <cmath>
 #include <cstdint>

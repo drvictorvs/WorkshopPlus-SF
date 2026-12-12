@@ -71,8 +71,9 @@ namespace
 
 SFSE_PLUGIN_LOAD(const SFSE::LoadInterface* a_sfse)
 {
-	// Each patched call or jump takes 14 bytes of trampoline (15 of them; room for 18).
-	SFSE::Init(a_sfse, { .trampoline = true, .trampolineSize = 256 });
+	// Each patched call or jump takes 14 bytes of trampoline (16 of them), the pack-in group detour 19
+	// more for its copied first bytes.
+	SFSE::Init(a_sfse, { .trampoline = true, .trampolineSize = 512 });
 
 	REX::INFO("{} {} loading", SFSE::GetPluginName(), SFSE::GetPluginVersion().string());
 	auto& settings = WSA::Settings::Get();

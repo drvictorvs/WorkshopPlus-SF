@@ -128,6 +128,7 @@ namespace WSA::Address
 				{ GameID::OpenableDoor.id(), "workshop openable door test" },
 				{ GameID::GetOpenState.id(), "TESObjectREFR open state" },
 				{ GameID::EditForm.id(), "workshop edit form lookup" },
+				{ GameID::PackInGroup.id(), "workshop pack-in group" },
 				{ GameID::kEditForm.function.id(), GameID::kEditForm.name },
 				{ GameID::SingleWorkshopItemVtable.id(), "SingleWorkshopItem vtable" },
 				{ GameID::PackinWorkshopItemVtable.id(), "PackinWorkshopItem vtable" },

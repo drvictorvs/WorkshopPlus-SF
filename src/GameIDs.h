@@ -135,6 +135,15 @@ namespace WSA::GameID
 	inline constexpr std::uint8_t kExtraGroupedPackin = 0xDA;          // ExtraGroupedPackin: a member of a pack-in group
 	inline constexpr std::uint8_t kExtraBlueprintPartOrigin = 0xDD;   // ExtraBlueprintPartOriginData: spawned from a ship part's blueprint
 
+	// bool (TESObjectREFR*, Members* out, bool): the pack-in group of a reference among the
+	// workshop's items. Its group is the ExtraGroupedPackin ID (+0x58) of the reference or of its
+	// parent under keyword 883421; the members are the workshop's items (WorkshopItemKeyword children)
+	// with the same ID. The item table (ID 121523) makes one pack-in item of a group with more than
+	// one member, and the pick, the highlight, the menu's actions, moving and removing all go by it
+	// (16 callers). Pieces of one hab (its walls, sink, toilet...) share one ID, so two of them made
+	// the workshop's items became one pack-in item. Its first bytes: mov [rsp+8], rbx.
+	inline constexpr REL::ID PackInGroup{ 73727 };
+
 	// Editing an object (the edit's start, ID 121556): the form to edit comes from ID 73774
 	// `EditForm* (EditForm* out, WorkshopItem* item)`, which takes the item's reference (by its handle)
 	// and gives the pack-in it came from (ExtraGroupedPackin +0x40) when the reference has one, else

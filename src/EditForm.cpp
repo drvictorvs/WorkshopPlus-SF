@@ -48,6 +48,10 @@ namespace WSA::EditForm
 		Result* EditFormFor(Result* a_out, void* a_item)
 		{
 			auto* const result = g_lookup(a_out, a_item);
+			if (result && result->ref && Settings::Get().debugLog) {
+				REX::INFO("Edit starts on {:08X} \"{}\" ({}), form {:08X} (type {:#04X})", Engine::FormID(result->ref), Engine::DisplayName(result->ref),
+					ItemClass(a_item), result->form ? Engine::FormID(result->form) : 0, result->form ? Engine::FormType(result->form) : 0);
+			}
 			if (!result || !result->form || !result->ref || Engine::FormType(result->form) != GameID::FormType::PackIn) {
 				return result;
 			}
