@@ -323,15 +323,15 @@
         "key": "questObjects",
         "type": "bool",
         "label": "Objects used by quests",
-        "default": false,
-        "hint": "WARNING: moving or removing an object a quest uses can break that quest, sometimes for good. Use at your own risk, and save first. On: objects a quest uses can be picked like other objects, wherever the place's settings allow their kind. Off: they can't be picked."
+        "default": true,
+        "hint": "WARNING: moving or removing an object a quest uses can break that quest, sometimes for good. Save first. On: objects a quest uses can be picked like other objects, wherever the place's settings allow their kind. Off: they can't be picked."
       },
       {
         "key": "workshopObjects",
         "type": "bool",
         "label": "Other workshops themselves",
-        "default": false,
-        "hint": "WARNING: untested; moving another workshop's beacon or marker can move or break that workshop, its area and its links. Use at your own risk, and save first. On: other workshops themselves (outpost beacons, ship decoration markers and the like) can be picked, as objects of the workshop in use, borrowed or taken as Objects of other workshops says. Off: they can't be picked; the workshop in use is never picked."
+        "default": true,
+        "hint": "WARNING: moving another workshop's beacon or marker can move or break that workshop, its area and its links (untested). Save first. On: other workshops themselves (outpost beacons, ship decoration markers and the like) can be picked, as objects of the workshop in use, borrowed or taken as Objects of other workshops says. Off: they can't be picked; the workshop in use is never picked."
       }
     ],
     "Outposts": [
@@ -367,8 +367,8 @@
         "key": "outpostPackInPieces",
         "type": "bool",
         "label": "Pieces of pack-ins",
-        "default": false,
-        "hint": "WARNING: may crash the game. Editing these in ships crashed the game every time before 0.24.0, which fixes the cause; untested since, and here untested. The single objects a pack-in placed (one piece of a clutter set or prefab), rather than the group. Off: they can't be picked."
+        "default": true,
+        "hint": "Moving one piece leaves the rest of its group where it was. The single objects a pack-in placed (one piece of a clutter set or prefab), rather than the group. Off: they can't be picked."
       },
       {
         "key": "outpostFurniture",
@@ -402,7 +402,7 @@
         "key": "outpostLoadDoors",
         "type": "bool",
         "label": "Load doors (DOOR)",
-        "default": false,
+        "default": true,
         "hint": "Doors to another place. Coming through from the other side, you still arrive where the door used to be."
       },
       {
@@ -423,22 +423,22 @@
         "key": "outpostActivators",
         "type": "bool",
         "label": "Activators (ACTI, TACT)",
-        "default": false,
-        "hint": "WARNING: may crash the game. Untested: moving one can also break what its script does. Switches, buttons and other scripted objects. Workshops themselves only with Other workshops themselves, and quest objects only with Objects used by quests (both under Selection)."
+        "default": true,
+        "hint": "Moving one can break what its script does. Switches, buttons and other scripted objects, some of them invisible helpers a mod adds. Workshops themselves only with Other workshops themselves, and quest objects only with Objects used by quests (both under Selection)."
       },
       {
         "key": "outpostTerminals",
         "type": "bool",
         "label": "Terminals (TERM)",
-        "default": false,
-        "hint": "WARNING: may crash the game. Untested: moving one can also break what its script does. Computer terminals."
+        "default": true,
+        "hint": "Moving one can break what its script does. Computer terminals."
       },
       {
         "key": "outpostFlora",
         "type": "bool",
         "label": "Plants (FLOR)",
-        "default": false,
-        "hint": "Untested. Plants, those you can harvest too."
+        "default": true,
+        "hint": "Plants, those you can harvest too (untested)."
       }
     ],
     "Ships": [
@@ -447,21 +447,21 @@
         "type": "bool",
         "label": "Objects in ships",
         "default": true,
-        "hint": "Objects inside a ship (its own workshop mode, or any workshop that sees the ship's interior) that aren't its workshop items can be picked and moved, of the kinds below. A ship's modules and what they come with (a hab's walls, netting, screens and built-in furniture) stay locked unless you unlock them below (Ship modules and what they come with): moving them crashed the game. Turn this off if moving things in ships crashes your game."
+        "hint": "Objects inside a ship (its own workshop mode, or any workshop that sees the ship's interior) that aren't its workshop items can be picked and moved, of the kinds below. Turn this off to leave ships as they are."
       },
       {
         "key": "unlockShipModules",
         "type": "bool",
         "label": "Ship modules and what they come with",
-        "default": false,
-        "hint": "WARNING: editing these crashed the game before 0.24.0, which fixes the cause (untested). Use at your own risk, and save first. On: a ship's modules (habs, cockpits, landing gear) and the objects a module comes with (a hab's walls, netting, screens and built-in furniture) can be picked like other objects, wherever they are (a parked ship's outside too) and the place's settings allow their kind. In ships, a hab's built-in objects also need Statics and Pieces of pack-ins turned on here. Off: they can't be picked."
+        "default": true,
+        "hint": "WARNING: what you move or remove stays that way: a ship can fly with a hole in its hull or a missing landing gear. Editing these crashed the game before 0.24.0, not since. On: a ship's modules (habs, cockpits, landing gear) and the objects a module comes with (a hab's walls, netting, screens and built-in furniture) can be picked like other objects, wherever they are (a parked ship's outside too) and the place's settings allow their kind. In ships, a hab's built-in objects also need Statics and Pieces of pack-ins turned on here. Off: they can't be picked."
       },
       {
         "key": "shipStatics",
         "type": "bool",
         "label": "Statics (STAT, SCOL)",
-        "default": false,
-        "hint": "WARNING: may crash the game. Statics in ships crashed the game when moved, before 0.24.0 fixed the cause (untested). The ones known to (placed by a ship's module or a pack-in) also need Ship modules and what they come with (under Ships) or Pieces of pack-ins; the others are untested. Walls, floors, rocks and other architecture are statics too, so aiming at the floor then selects the floor."
+        "default": true,
+        "hint": "Walls, floors, rocks and other architecture are statics too, so aiming at the floor selects the floor. Those placed by a ship's module or a pack-in also need Ship modules and what they come with or Pieces of pack-ins."
       },
       {
         "key": "shipMovableStatics",
@@ -474,15 +474,15 @@
         "key": "shipPackIns",
         "type": "bool",
         "label": "Pack-ins (PKIN)",
-        "default": false,
-        "hint": "WARNING: may crash the game. Pack-ins in ships were locked until now for the same reason as statics; untested. A pack-in reference: a prefab group of objects placed as one, such as signs and clutter sets. Moving it moves the whole group."
+        "default": true,
+        "hint": "A pack-in reference: a prefab group of objects placed as one, such as signs and clutter sets. Moving it moves the whole group."
       },
       {
         "key": "shipPackInPieces",
         "type": "bool",
         "label": "Pieces of pack-ins",
-        "default": false,
-        "hint": "WARNING: may crash the game. Editing these in a ship crashed the game every time before 0.24.0, which fixes the cause (untested); those a ship's module placed (a hab's built-in objects) also need Ship modules and what they come with, under Ships. The single objects a pack-in placed (one piece of a clutter set or prefab), rather than the group. Off: they can't be picked."
+        "default": true,
+        "hint": "Moving one piece leaves the rest of its group where it was. The single objects a pack-in placed (one piece of a clutter set or prefab), rather than the group. Those a ship's module placed (a hab's built-in objects) also need Ship modules and what they come with. Off: they can't be picked."
       },
       {
         "key": "shipFurniture",
@@ -516,7 +516,7 @@
         "key": "shipLoadDoors",
         "type": "bool",
         "label": "Load doors (DOOR)",
-        "default": false,
+        "default": true,
         "hint": "Doors to another place. Coming through from the other side, you still arrive where the door used to be."
       },
       {
@@ -537,22 +537,22 @@
         "key": "shipActivators",
         "type": "bool",
         "label": "Activators (ACTI, TACT)",
-        "default": false,
-        "hint": "WARNING: may crash the game. Untested: moving one can also break what its script does. Switches, buttons and other scripted objects. Workshops themselves only with Other workshops themselves, and quest objects only with Objects used by quests (both under Selection)."
+        "default": true,
+        "hint": "Moving one can break what its script does. Switches, buttons and other scripted objects, some of them invisible helpers a mod adds. Workshops themselves only with Other workshops themselves, and quest objects only with Objects used by quests (both under Selection)."
       },
       {
         "key": "shipTerminals",
         "type": "bool",
         "label": "Terminals (TERM)",
-        "default": false,
-        "hint": "WARNING: may crash the game. Untested: moving one can also break what its script does. Computer terminals."
+        "default": true,
+        "hint": "Moving one can break what its script does. Computer terminals."
       },
       {
         "key": "shipFlora",
         "type": "bool",
         "label": "Plants (FLOR)",
-        "default": false,
-        "hint": "Untested. Plants, those you can harvest too."
+        "default": true,
+        "hint": "Plants, those you can harvest too (untested)."
       }
     ],
     "Homes and decorating": [
@@ -588,8 +588,8 @@
         "key": "homePackInPieces",
         "type": "bool",
         "label": "Pieces of pack-ins",
-        "default": false,
-        "hint": "WARNING: may crash the game. Editing these in ships crashed the game every time before 0.24.0, which fixes the cause; untested since, and here untested. The single objects a pack-in placed (one piece of a clutter set or prefab), rather than the group. Off: they can't be picked."
+        "default": true,
+        "hint": "Moving one piece leaves the rest of its group where it was. The single objects a pack-in placed (one piece of a clutter set or prefab), rather than the group. Off: they can't be picked."
       },
       {
         "key": "homeFurniture",
@@ -623,7 +623,7 @@
         "key": "homeLoadDoors",
         "type": "bool",
         "label": "Load doors (DOOR)",
-        "default": false,
+        "default": true,
         "hint": "Doors to another place. Coming through from the other side, you still arrive where the door used to be."
       },
       {
@@ -644,22 +644,22 @@
         "key": "homeActivators",
         "type": "bool",
         "label": "Activators (ACTI, TACT)",
-        "default": false,
-        "hint": "WARNING: may crash the game. Untested: moving one can also break what its script does. Switches, buttons and other scripted objects. Workshops themselves only with Other workshops themselves, and quest objects only with Objects used by quests (both under Selection)."
+        "default": true,
+        "hint": "Moving one can break what its script does. Switches, buttons and other scripted objects, some of them invisible helpers a mod adds. Workshops themselves only with Other workshops themselves, and quest objects only with Objects used by quests (both under Selection)."
       },
       {
         "key": "homeTerminals",
         "type": "bool",
         "label": "Terminals (TERM)",
-        "default": false,
-        "hint": "WARNING: may crash the game. Untested: moving one can also break what its script does. Computer terminals."
+        "default": true,
+        "hint": "Moving one can break what its script does. Computer terminals."
       },
       {
         "key": "homeFlora",
         "type": "bool",
         "label": "Plants (FLOR)",
-        "default": false,
-        "hint": "Untested. Plants, those you can harvest too."
+        "default": true,
+        "hint": "Plants, those you can harvest too (untested)."
       }
     ]
   }

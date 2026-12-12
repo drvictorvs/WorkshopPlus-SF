@@ -57,10 +57,11 @@ namespace WSA
 		// 0 = none). Its name is added to the label.
 		std::uint32_t decorateButtonKey{ 0x4A };
 
-		// Objects that moving crashed the game with can't be picked unless you unlock them: a ship's
+		// Objects that moving crashed the game with before 0.24.0 (not since) can be locked: a ship's
 		// modules and what a module places ([Ships] bModules; it applies wherever they are, a parked
-		// ship's outside too), and the pieces of a pack-in (each place's packInPieces).
-		bool unlockShipModules{ false };
+		// ship's outside too), and the pieces of a pack-in (each place's packInPieces). Since 0.26.1
+		// everything can be picked by default; what that breaks is the player's to mind.
+		bool unlockShipModules{ true };
 
 		// [Selection] (cont.) When the plugin refuses an action (delete of an object you don't aim at),
 		// it shows this message (a $ key is the game's text; empty: none).
@@ -103,10 +104,10 @@ namespace WSA
 		std::uint32_t otherWorkshops{ 1 };
 		// WARNING: objects a quest uses (quest aliases) can be picked; moving or removing one can break
 		// that quest.
-		bool questObjects{ false };
+		bool questObjects{ true };
 		// WARNING: other workshops themselves (outpost beacons, ship decoration markers, other
 		// workshop references) can be picked, as objects of the workshop in use.
-		bool workshopObjects{ false };
+		bool workshopObjects{ true };
 		// Held in workshop mode: the pick skips the first object it would take and takes the next one
 		// behind it (a Windows virtual-key code; 0x12 = Alt; 0: off).
 		std::uint32_t pickThroughKey{ 0x12 };
@@ -120,17 +121,17 @@ namespace WSA
 			bool statics{ true };         // STAT and SCOL (walls, floors and other architecture too)
 			bool movableStatics{ true };  // MSTT
 			bool packIns{ true };         // PKIN references (a prefab group placed as one)
-			bool packInPieces{ false };   // the objects a pack-in spawned (locked otherwise)
+			bool packInPieces{ true };    // the objects a pack-in spawned (locked otherwise)
 			bool furniture{ true };       // FURN
 			bool containers{ true };      // CONT
 			bool lights{ true };          // LIGH
 			bool doors{ true };           // DOOR that opens in place
-			bool loadDoors{ false };      // DOOR to another location
-			bool activators{ false };     // ACTI and TACT (switches, buttons, scripted objects)
-			bool terminals{ false };      // TERM
+			bool loadDoors{ true };       // DOOR to another location
+			bool activators{ true };      // ACTI and TACT (switches, buttons, scripted objects)
+			bool terminals{ true };       // TERM
 			bool looseItems{ true };      // MISC, BOOK, WEAP, ARMO, AMMO, ALCH, KEYM, NOTE, INGR
 			bool generic{ true };         // GBFM
-			bool flora{ false };          // FLOR (plants, harvestable ones too)
+			bool flora{ true };           // FLOR (plants, harvestable ones too)
 		};
 		enum class Place
 		{
@@ -139,7 +140,7 @@ namespace WSA
 			Home
 		};
 		PlaceRules outpost{};
-		PlaceRules ship{ .statics = false, .packIns = false };
+		PlaceRules ship{};
 		PlaceRules home{};
 
 		PlaceRules&       Rules(Place a_place) { return const_cast<PlaceRules&>(std::as_const(*this).Rules(a_place)); }
